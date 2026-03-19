@@ -598,35 +598,10 @@ class SoftArbitraryPointSource:
         grid[x, y, z] = self.current_detector
 
     def update_E(self):
-
-        # It is important that this step happen between the E-field update and the
-        # H-field update.
-
-        if self.grid.time_steps_passed < self.waveform_array.shape[0]:
-            # check for off-by-one error here
-            input_voltage = self.waveform_array[self.grid.time_steps_passed]
-        else:
-            input_voltage = 0.0  # one could taper the last value off smoothly instead
-
-        if self.grid.time_steps_passed > 0:
-            current = self.current_detector.I[-1][0][0][0]
-        else:
-            current = 0.0
-
-        if self.impedance > 0:
-            source_resistive_voltage = self.impedance * current
-            output_voltage = input_voltage + source_resistive_voltage
-        else:
-            output_voltage = input_voltage
-
-        # right now, this does not compensate for the cell's permittivity!
-
-        self.grid.E[self.x, self.y, self.z, 2] += (
-            output_voltage / self.grid.grid_spacing
-        )
-
-        self.input_voltage.append([[[input_voltage]]])
-        self.source_voltage.append([[[output_voltage]]])
+            """Add the source to the electric field"""
+            q = self.grid.time_steps_passed
+            src = self.waveform_array[q]
+            self.grid.E[self.x, self.y, self.z, 2] += src
 
     def update_H(self):
         pass
