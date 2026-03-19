@@ -233,7 +233,7 @@ class BlockDetector:
         z1 = z.stop if z.stop is not None else self.grid.Nz
 
         # we can now convert these coordinates into index lists
-        x = [v.item() for v in bd.arange(x0, x1 + 1)]
+        x = [v.item() for v in bd.arange(x0, x1 + 2)]
         y = [v.item() for v in bd.arange(y0, y1 + 1)]
         z = [v.item() for v in bd.arange(z0, z1 + 1)]
         return x, y, z
