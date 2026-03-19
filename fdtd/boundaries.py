@@ -615,7 +615,7 @@ class _PMLZhigh(PML):
         self.shape = (self.grid.Nx, self.grid.Ny, self.thickness)
 
     def _set_sigmaE(self):
-        sigma = self._sigma(bd.arange(0.5, self.thickness + 0.5, 1.0))
+        sigma = self._sigma(bd.arange(0.0, self.thickness + 0.5, 1.0))
         self.sigmaE = bd.zeros((self.grid.Nx, self.grid.Ny, self.thickness, 3))
         self.sigmaE[:, :, :, 2] = sigma[None, None, :]
 
