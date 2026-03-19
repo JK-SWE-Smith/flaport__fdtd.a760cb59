@@ -34,9 +34,8 @@ class Object:
         self.name = name
         self.permittivity = bd.array(permittivity)
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
+    def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+        ListOrSlice):
         """Register the object to the grid
 
         Args:
@@ -46,50 +45,12 @@ class Object:
             z: the z-location of the object in the grid
         """
         self.grid = grid
-        self.grid.objects.append(self)
-
-        if bd.is_complex(self.permittivity):
-            self.grid.promote_dtypes_to_complex()
-
-        if self.name is not None:
-            if not hasattr(grid, self.name):
-                setattr(grid, self.name, self)
-            else:
-                raise ValueError(
-                    f"The grid already has an attribute with name {self.name}"
-                )
-        self.x = self._handle_slice(x, max_index=self.grid.Nx)
-        self.y = self._handle_slice(y, max_index=self.grid.Ny)
-        self.z = self._handle_slice(z, max_index=self.grid.Nz)
-
-        self.Nx = abs(self.x.stop - self.x.start)
-        self.Ny = abs(self.y.stop - self.y.start)
-        self.Nz = abs(self.z.stop - self.z.start)
-
-        # set the permittivity of the object
-        if bd.is_array(self.permittivity) and len(self.permittivity.shape) == 3:
-            self.permittivity = self.permittivity[:, :, :, None]
-        self.inverse_permittivity = (
-            bd.ones((self.Nx, self.Ny, self.Nz, 3), dtype=self.permittivity.dtype)
-            / self.permittivity
-        )
-
-        # set the permittivity values of the object at its border to be equal
-        # to the grid permittivity. This way, the object is made symmetric.
-        if self.Nx > 1:
-            self.inverse_permittivity[-1, :, :, 0] = self.grid.inverse_permittivity[
-                -1, self.y, self.z, 0
-            ]
-        if self.Ny > 1:
-            self.inverse_permittivity[:, -1, :, 1] = self.grid.inverse_permittivity[
-                self.x, -1, self.z, 1
-            ]
-        if self.Nz > 1:
-            self.inverse_permittivity[:, :, -1, 2] = self.grid.inverse_permittivity[
-                self.x, self.y, -1, 2
-            ]
-
-        self.grid.inverse_permittivity[self.x, self.y, self.z] = 0
+        self.x = self._handle_slice(x, grid.Nx)
+        self.y = self._handle_slice(y, grid.Ny)
+        self.z = self._handle_slice(z, grid.Nz)
+    
+        # Compute inverse permittivity
+        self.inverse_permittivity = bd.linalg.inv(self.permittivity)
 
     def _handle_slice(self, s: ListOrSlice, max_index: int = None) -> slice:
         if isinstance(s, list):
@@ -178,6 +139,8 @@ class AbsorbingObject(Object):
     def _register_grid(
         self, grid: Grid, x: slice = None, y: slice = None, z: slice = None
     ):
+        while conductivity.ndim < self.inverse_permittivity.ndim:
+            conductivity = conductivity[..., None]
         """Register a grid to the object
 
         Args:
@@ -186,11 +149,8 @@ class AbsorbingObject(Object):
             y: the y-location of the object in the grid
             z: the z-location of the object in the grid
         """
-        super()._register_grid(grid=grid, x=x, y=y, z=z)
 
         conductivity = bd.asarray(self.conductivity)
-        while conductivity.ndim < self.inverse_permittivity.ndim:
-            conductivity = conductivity[..., None]
         self.conductivity = bd.broadcast_to(
             conductivity, self.inverse_permittivity.shape
         )
@@ -203,6 +163,7 @@ class AbsorbingObject(Object):
             * self.grid.grid_spacing
             * const.eta0
         )
+        super()._register_grid(grid=grid, x=x, y=y, z=z)
 
     def update_E(self, curl_H):
         """custom update equations for inside the absorbing object
