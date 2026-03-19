@@ -150,33 +150,61 @@ class PeriodicBoundary(Boundary):
         position in the grid.
     """
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
+    def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+        ListOrSlice):
+        """ Register a periodic boundary to the grid
+        
+        Args:
+            grid: the grid to register the boundary to
+            x: the x-location of the boundary
+            y: the y-location of the boundary
+            z: the z-location of the boundary
+        """
+        # First, call the parent class's _register_grid to register the grid
         super()._register_grid(grid=grid, x=x, y=y, z=z)
-
-        if self.x == 0 or self.x == -1:
-            self.__class__ = _PeriodicBoundaryX  # subclass of PeriodicBoundary
-            if hasattr(grid, "_xlow_boundary") or hasattr(grid, "_xhigh_boundary"):
-                raise AttributeError("grid already has an xlow/xhigh boundary!")
-            setattr(grid, "_xlow_boundary", self)
-            setattr(grid, "_xhigh_boundary", self)
-        elif self.y == 0 or self.y == -1:
-            self.__class__ = _PeriodicBoundaryY  # subclass of PeriodicBoundary
-            if hasattr(grid, "_ylow_boundary") or hasattr(grid, "_yhigh_boundary"):
-                raise AttributeError("grid already has an ylow/yhigh boundary!")
-            setattr(grid, "_ylow_boundary", self)
-            setattr(grid, "_yhigh_boundary", self)
-        elif self.z == 0 or self.z == -1:
-            self.__class__ = _PeriodicBoundaryZ  # subclass of PeriodicBoundary
-            if hasattr(grid, "_zlow_boundary") or hasattr(grid, "_zhigh_boundary"):
-                raise AttributeError("grid already has an zlow/zhigh boundary!")
-            setattr(grid, "_zlow_boundary", self)
-            setattr(grid, "_zhigh_boundary", self)
+        
+        # Determine which direction the periodic boundary is in
+        # by checking which slice represents the full range
+        Nx, Ny, Nz = grid.Nx, grid.Ny, grid.Nz
+        
+        # Check if x slice covers the full range (periodic in X)
+        is_x_periodic = (
+            (self.x.start is None or self.x.start == 0)
+            and (self.x.stop is None or self.x.stop >= Nx - 1)
+        )
+        
+        # Check if y slice covers the full range (periodic in Y)
+        is_y_periodic = (
+            (self.y.start is None or self.y.start == 0)
+            and (self.y.stop is None or self.y.stop >= Ny - 1)
+        )
+        
+        # Check if z slice covers the full range (periodic in Z)
+        is_z_periodic = (
+            (self.z.start is None or self.z.start == 0)
+            and (self.z.stop is None or self.z.stop >= Nz - 1)
+        )
+        
+        # Monkeypatch to the appropriate subclass based on the direction
+        if is_x_periodic and not is_y_periodic and not is_z_periodic:
+            self.__class__ = _PeriodicBoundaryX
+            if hasattr(grid, "_x_periodic_boundary"):
+                raise AttributeError("grid already has an x periodic boundary!")
+            setattr(grid, "_x_periodic_boundary", self)
+        elif is_y_periodic and not is_x_periodic and not is_z_periodic:
+            self.__class__ = _PeriodicBoundaryY
+            if hasattr(grid, "_y_periodic_boundary"):
+                raise AttributeError("grid already has a y periodic boundary!")
+            setattr(grid, "_y_periodic_boundary", self)
+        elif is_z_periodic and not is_x_periodic and not is_y_periodic:
+            self.__class__ = _PeriodicBoundaryZ
+            if hasattr(grid, "_z_periodic_boundary"):
+                raise AttributeError("grid already has a z periodic boundary!")
+            setattr(grid, "_z_periodic_boundary", self)
         else:
             raise IndexError(
-                "A periodic boundary should be placed at the boundary of the "
-                "grid using a single index (either 0 or -1)"
+                "not a valid slice for a PeriodicBoundary. "
+                "Make sure the slice covers the full range in exactly one direction"
             )
 
 
