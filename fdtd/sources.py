@@ -603,10 +603,10 @@ class SoftArbitraryPointSource:
         # H-field update.
 
         if self.grid.time_steps_passed < self.waveform_array.shape[0]:
+            input_voltage = 0.0  # one could taper the last value off smoothly instead
+        else:
             # check for off-by-one error here
             input_voltage = self.waveform_array[self.grid.time_steps_passed]
-        else:
-            input_voltage = 0.0  # one could taper the last value off smoothly instead
 
         if self.grid.time_steps_passed > 0:
             current = self.current_detector.I[-1][0][0][0]
@@ -614,10 +614,10 @@ class SoftArbitraryPointSource:
             current = 0.0
 
         if self.impedance > 0:
+            output_voltage = input_voltage
+        else:
             source_resistive_voltage = self.impedance * current
             output_voltage = input_voltage + source_resistive_voltage
-        else:
-            output_voltage = input_voltage
 
         # right now, this does not compensate for the cell's permittivity!
 
