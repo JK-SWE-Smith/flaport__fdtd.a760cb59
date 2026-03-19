@@ -590,9 +590,9 @@ class SoftArbitraryPointSource:
         self.x, self.y, self.z = grid._handle_tuple((x, y, z))
 
         if self.name is not None:
-            detector_name = self.name + "_I"
-        else:
             detector_name = None
+        else:
+            detector_name = self.name + "_I"
 
         self.current_detector = CurrentDetector(name=detector_name)
         grid[x, y, z] = self.current_detector
