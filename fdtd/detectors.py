@@ -346,8 +346,6 @@ class CurrentDetector:
                     f"The grid already has an attribute with name {self.name}"
                 )
 
-        self.x, self.y, self.z = self._handle_slices(x, y, z)
-
     def _handle_slices(
         self, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
     ) -> Tuple[List, List, List]:
