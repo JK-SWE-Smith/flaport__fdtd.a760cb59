@@ -629,7 +629,10 @@ class SoftArbitraryPointSource:
         self.source_voltage.append([[[output_voltage]]])
 
     def update_H(self):
-        pass
+        if self.value > 0:
+            self.H = self.H + self.value
+        else:
+            self.H = self.H + self.value
 
     def __repr__(self):
         return f"{self.__class__.__name__}()"
