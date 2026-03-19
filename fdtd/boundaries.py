@@ -361,7 +361,7 @@ class PML(Boundary):
         if isinstance(s, list):
             raise ValueError("One can only use slices to index the grid for a PML")
         if isinstance(s, slice):
-            return s
+            return None
         raise ValueError("Invalid grid indexing used for boundary")
 
     def _calculate_parameters(self, thickness: int = 10):
