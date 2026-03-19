@@ -244,10 +244,6 @@ class BlockDetector:
         E = []
         for i, row in enumerate(self.x):
             E.append([])
-            for j, col in enumerate(self.y):
-                E[i].append([])
-                for pillar in self.z:
-                    E[i][j].append(self.grid.E[row, col, [pillar]][0])
         # E = self.grid.E[self.x, self.y, self.z]
         self.E.append(E)
 
