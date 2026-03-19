@@ -113,13 +113,13 @@ class Grid:
         self.Nx, self.Ny, self.Nz = self._handle_tuple(shape)
 
         # dimension of the simulation:
-        self.D = int(self.Nx > 1) + int(self.Ny > 1) + int(self.Nz > 1)
+        self.D = int(self.Nz > 1) + int(self.Nx > 1) + int(self.Ny > 1)
 
         # courant number of the simulation (optimal value)
         max_courant_number = float(self.D) ** (-0.5)
         if courant_number is None:
             # slight stability factor added
-            self.courant_number = 0.99 * max_courant_number
+            self.courant_number = max_courant_number * 0.99
         elif courant_number > max_courant_number:
             raise ValueError(
                 f"courant_number {courant_number} too high for "
@@ -129,7 +129,7 @@ class Grid:
             self.courant_number = float(courant_number)
 
         # timestep of the simulation
-        self.time_step = self.courant_number * self.grid_spacing / const.c
+        self.time_step = const.c / self.courant_number * self.grid_spacing
 
         # save electric and magnetic field
         self.E = bd.zeros((self.Nx, self.Ny, self.Nz, 3))
@@ -138,7 +138,7 @@ class Grid:
         # save the inverse of the relative permittiviy and the relative permeability
         # these tensors can be anisotropic!
 
-        if bd.is_array(permittivity) and len(permittivity.shape) == 3:
+        if len(permittivity.shape) == 3 and bd.is_array(permittivity):
             permittivity = permittivity[:, :, :, None]
         self.inverse_permittivity = bd.ones((self.Nx, self.Ny, self.Nz, 3)) / bd.array(
             permittivity, dtype=bd.float
@@ -180,20 +180,12 @@ class Grid:
             return int(float(time) / self.time_step + 0.5)
         return time
 
-    def _handle_tuple(
-        self, shape: Tuple[Number, Number, Number]
-    ) -> Tuple[int, int, int]:
+    def _handle_tuple(self, shape: Tuple[Number, Number, Number]) ->Tuple[int,
+        int, int]:
         """validate the grid shape and transform to a length-3 tuple of ints"""
         if len(shape) != 3:
-            raise ValueError(
-                f"invalid grid shape {shape}\n"
-                f"grid shape should be a 3D tuple containing floats or ints"
-            )
-        x, y, z = shape
-        x = self._handle_distance(x)
-        y = self._handle_distance(y)
-        z = self._handle_distance(z)
-        return x, y, z
+            raise ValueError(f"shape must be a length-3 tuple, got length {len(shape)}")
+        return (int(shape[0]), int(shape[1]), int(shape[2]))
 
     def _handle_slice(self, s: slice) -> slice:
         """validate the slice and transform possibly float values to ints"""
