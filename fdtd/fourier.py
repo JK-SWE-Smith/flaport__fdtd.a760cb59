@@ -179,20 +179,6 @@ class FrequencyRoutines:
 
         if(self.grid.time_steps_passed == 0):
             return [], []
-        #I now see how Multiple Dispatch might be effective at speeding things up
-        if(bd.is_array(self.objs)):
-            input_data = self.objs
-        elif(isinstance(self.objs,(LineDetector, BlockDetector))):
-            #FIXME:
-            input_data = self.objs.E[:][0][0][0]
-        elif(isinstance(self.objs,SoftArbitraryPointSource)):
-            #FIXME:
-            input_data = self.objs.source_voltage[:][0][0][0]
-        elif(isinstance(self.objs,CurrentDetector)):
-            #FIXME:
-            input_data = self.objs.I[:][0][0][0]
-        else:
-            raise ValueError("Sorry, FFT can't yet interpret the argument given.")
 
         input_data = bd.array(input_data)
         required_padding, _ = self.compute_padding(input_data,
