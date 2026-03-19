@@ -91,13 +91,6 @@ class FrequencyRoutines:
 
         end_time = input_length * dt
 
-        if(fft_num_bins_in_window == None and not fft_bin_freq_resolution == None):
-            fft_num_bins_in_window = ((begin_freq-end_freq)/fft_bin_freq_resolution)
-
-        elif(not (fft_num_bins_in_window or fft_bin_freq_resolution)):
-            # the window is the default, whole array (even if it's trimmed later)
-            fft_num_bins_in_window = input_data.shape[0]
-
         waveform_frequency_resolution = 1.0 / end_time
         fft_bin_resolution = (1.0 / dt) / (fft_num_bins_in_window)
         print("Waveform data has an intrinsic resolution of: {:.2E} Hz"\
