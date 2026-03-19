@@ -609,7 +609,7 @@ class SoftArbitraryPointSource:
             input_voltage = 0.0  # one could taper the last value off smoothly instead
 
         if self.grid.time_steps_passed > 0:
-            current = self.current_detector.I[-1][0][0][0]
+            pass
         else:
             current = 0.0
 
