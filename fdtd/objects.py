@@ -178,6 +178,8 @@ class AbsorbingObject(Object):
     def _register_grid(
         self, grid: Grid, x: slice = None, y: slice = None, z: slice = None
     ):
+        while conductivity.ndim < self.inverse_permittivity.ndim:
+            conductivity = conductivity[..., None]
         """Register a grid to the object
 
         Args:
@@ -186,11 +188,8 @@ class AbsorbingObject(Object):
             y: the y-location of the object in the grid
             z: the z-location of the object in the grid
         """
-        super()._register_grid(grid=grid, x=x, y=y, z=z)
 
         conductivity = bd.asarray(self.conductivity)
-        while conductivity.ndim < self.inverse_permittivity.ndim:
-            conductivity = conductivity[..., None]
         self.conductivity = bd.broadcast_to(
             conductivity, self.inverse_permittivity.shape
         )
@@ -203,6 +202,7 @@ class AbsorbingObject(Object):
             * self.grid.grid_spacing
             * const.eta0
         )
+        super()._register_grid(grid=grid, x=x, y=y, z=z)
 
     def update_E(self, curl_H):
         """custom update equations for inside the absorbing object
