@@ -222,18 +222,6 @@ class FrequencyRoutines:
         if(self.grid.time_steps_passed == 0):
             return [], []
 
-        if(isinstance(self.objs, SoftArbitraryPointSource)):
-            voltage_array = bd.array(self.objs.source_voltage)
-            current_array = bd.array(self.objs.current_detector.I) #FIXME: this definitely isn't right
-
-        elif(isinstance(self.objs,tuple) and isinstance(self.objs[0],(BlockDetector,LineDetector))
-                                        and isinstance(self.objs[1],CurrentDetector)):
-            #FIXME:
-            voltage_array = bd.array(self.objs[0].E)[:][0,0,0]
-            current_array = bd.array(self.objs[1].I)
-        else:
-            raise ValueError("Sorry, FFT can't yet interpret the argument given.")
-
         required_padding, _ = self.compute_padding(voltage_array,
                                                 self.grid.time_step,
                                                 freq_window_tuple=freq_window_tuple,
