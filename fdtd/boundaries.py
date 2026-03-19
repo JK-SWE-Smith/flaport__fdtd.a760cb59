@@ -321,7 +321,6 @@ class PML(Boundary):
             and (self.y.stop is not None)
             and (self.y.stop > 0)
         ):
-            self.__class__ = _PMLYlow
             if hasattr(grid, "_ylow_boundary"):
                 raise AttributeError("grid already has an ylow boundary!")
             setattr(grid, "_ylow_boundary", self)
@@ -339,7 +338,6 @@ class PML(Boundary):
             and (self.z.stop is not None)
             and (self.z.stop > 0)
         ):
-            self.__class__ = _PMLZlow
             if hasattr(grid, "_zlow_boundary"):
                 raise AttributeError("grid already has an zlow boundary!")
             setattr(grid, "_zlow_boundary", self)
@@ -347,7 +345,6 @@ class PML(Boundary):
         elif (
             (self.z.start is not None) and (self.z.stop is None) and (self.z.start < 0)
         ):
-            self.__class__ = _PMLZhigh
             if hasattr(grid, "_zhigh_boundary"):
                 raise AttributeError("grid already has an zhigh boundary!")
             setattr(grid, "_zhigh_boundary", self)
