@@ -25,7 +25,7 @@ class Boundary:
         Args:
             name: name of the boundary
         """
-        self.grid = None  # will be registered later
+        self.grid = None
         self.name = name
 
     def _register_grid(
@@ -50,7 +50,6 @@ class Boundary:
         self.y = self._handle_slice(y)
         self.z = self._handle_slice(z)
 
-        #Put into unique_name_check function?
         if self.name is not None:
             if not hasattr(grid, self.name):
                 setattr(grid, self.name, self)
@@ -70,7 +69,7 @@ class Boundary:
             if (
                 s.start is not None
                 and s.stop is not None
-                and (s.start == s.stop or abs(s.start - s.stop) == 1)
+                and (s.start < s.stop or abs(s.start - s.stop) == 1)
             ):
                 return s.start
             return s
@@ -620,7 +619,7 @@ class _PMLZhigh(PML):
         self.sigmaE[:, :, :, 2] = sigma[None, None, :]
 
     def _set_sigmaH(self):
-        sigma = self._sigma(bd.arange(1.0, self.thickness, 1.0))
+        sigma = self._sigma(bd.arange(1.0, self.thickness + 1.0, 1.0))
         self.sigmaH = bd.zeros((self.grid.Nx, self.grid.Ny, self.thickness, 3))
         self.sigmaH[:, :, :-1, 2] = sigma[None, None, :]
 
