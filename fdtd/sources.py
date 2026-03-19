@@ -387,91 +387,53 @@ class PlaneSource:
         profile = bd.ones(_xvec.shape)
         self.profile = self.amplitude * profile
 
-    def _handle_slices(
-        self, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ) -> Tuple[List, List, List]:
-        """Validate slices and calculate center of plane
+    def _handle_slices(self, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
+        ) -> Tuple[slice, slice, slice]:
+            """Validate slices and calculate center of plane
 
-        Args:
-            x: The x-location of the volume in the grid
-            y: The y-location of the volume in the grid
-            z: The z-location of the volume in the grid
+            Args:
+                x: The x-location of the volume in the grid
+                y: The y-location of the volume in the grid
+                z: The z-location of the volume in the grid
 
-        Returns:
-            x, y, z: the x, y and z coordinates of the source as slices
+            Returns:
+                x, y, z: the x, y and z coordinates of the source as slices
 
-        """
-        # ensure all slices
-        if not isinstance(x, slice):
+            """
+            # if list-indices were chosen, convert them to slices
             if isinstance(x, list):
-                (x,) = x
-            x = slice(
-                self.grid._handle_distance(x), self.grid._handle_distance(x) + 1, None
-            )
-        if not isinstance(y, slice):
+                x = slice(
+                    self.grid._handle_distance(x[0]),
+                    self.grid._handle_distance(x[-1]),
+                    None,
+                )
             if isinstance(y, list):
-                (y,) = y
-            y = slice(
-                self.grid._handle_distance(y), self.grid._handle_distance(y) + 1, None
-            )
-        if not isinstance(z, slice):
+                y = slice(
+                    self.grid._handle_distance(y[0]),
+                    self.grid._handle_distance(y[-1]),
+                    None,
+                )
             if isinstance(z, list):
-                (z,) = z
-            z = slice(
-                self.grid._handle_distance(z), self.grid._handle_distance(z) + 1, None
-            )
+                z = slice(
+                    self.grid._handle_distance(z[0]),
+                    self.grid._handle_distance(z[-1]),
+                    None,
+                )
 
-        # if we get here, we can assume slices:
-        x0 = self.grid._handle_distance(x.start if x.start is not None else 0)
-        y0 = self.grid._handle_distance(y.start if y.start is not None else 0)
-        z0 = self.grid._handle_distance(z.start if z.start is not None else 0)
-        x1 = self.grid._handle_distance(x.stop if x.stop is not None else self.grid.Nx)
-        y1 = self.grid._handle_distance(y.stop if y.stop is not None else self.grid.Ny)
-        z1 = self.grid._handle_distance(z.stop if z.stop is not None else self.grid.Nz)
+            # validate that we have slices with start and stop
+            if not isinstance(x, slice) or not isinstance(y, slice) or not isinstance(z, slice):
+                raise TypeError("x, y, and z must be slices or lists")
 
-        # make sure all slices have a start, stop and no step:
-        x = (
-            slice(x0, x1)
-            if x0 < x1
-            else (slice(x1, x0) if x0 > x1 else slice(x0, x0 + 1))
-        )
-        y = (
-            slice(y0, y1)
-            if y0 < y1
-            else (slice(y1, y0) if y0 > y1 else slice(y0, y0 + 1))
-        )
-        z = (
-            slice(z0, z1)
-            if z0 < z1
-            else (slice(z1, z0) if z0 > z1 else slice(z0, z0 + 1))
-        )
+            # handle None values for start and stop
+            x_start = self.grid._handle_distance(x.start if x.start is not None else 0)
+            y_start = self.grid._handle_distance(y.start if y.start is not None else 0)
+            z_start = self.grid._handle_distance(z.start if z.start is not None else 0)
+        
+            x_stop = self.grid._handle_distance(x.stop if x.stop is not None else self.grid.Nx)
+            y_stop = self.grid._handle_distance(y.stop if y.stop is not None else self.grid.Ny)
+            z_stop = self.grid._handle_distance(z.stop if z.stop is not None else self.grid.Nz)
 
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(0) > 0:
-            raise ValueError(
-                "Given location for PlaneSource results in slices of length 0!"
-            )
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) == 0:
-            raise ValueError("Given location for PlaneSource is not a 2D plane!")
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) > 1:
-            raise ValueError(
-                "Given location for PlaneSource should have no more than one dimension in which it's flat.\n"
-                "Use a LineSource for lower dimensional sources."
-            )
-
-        self._Epol = 'xyz'.index(self.polarization)
-        if (x.stop - x.start == 1 and self.polarization == 'x') or \
-           (y.stop - y.start == 1 and self.polarization == 'y') or \
-           (z.stop - z.start == 1 and self.polarization == 'z'):
-            raise ValueError(
-                "PlaneSource cannot be polarized perpendicular to the orientation of the plane."
-            )
-        _Hpols = [(z,1,2), (z,0,2), (y,0,1)][self._Epol]
-        if _Hpols[0].stop - _Hpols[0].start == 1:
-            self._Hpol = _Hpols[1]
-        else:
-            self._Hpol = _Hpols[2]
-
-        return x, y, z
+            return slice(x_start, x_stop, None), slice(y_start, y_stop, None), slice(z_start, z_stop, None)
 
     def update_E(self):
         """Add the source to the electric field"""
