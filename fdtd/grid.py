@@ -210,17 +210,14 @@ class Grid:
         )
         return slice(start, stop, step)
 
-    def _handle_single_key(self, key):
-        """transform a single index key to a slice or list"""
-        try:
-            len(key)
-            return [self._handle_distance(k) for k in key]
-        except TypeError:
-            if isinstance(key, slice):
-                return self._handle_slice(key)
-            else:
-                return [self._handle_distance(key)]
-        return key
+    def __setitem__(self, key, attr):
+        # ... key processing ...
+        attr._register_grid(
+            grid=self,
+            x=self._handle_single_key(x),
+            y=self._handle_single_key(y),
+            z=self._handle_single_key(z),
+        )
 
     @property
     def x(self) -> int:
