@@ -356,23 +356,20 @@ class Grid:
         [boundary.promote_dtypes_to_complex() for boundary in self.boundaries]
 
     def __setitem__(self, key, attr):
-        if not isinstance(key, tuple):
-            x, y, z = key, slice(None), slice(None)
-        elif len(key) == 1:
-            x, y, z = key[0], slice(None), slice(None)
-        elif len(key) == 2:
-            x, y, z = key[0], key[1], slice(None)
-        elif len(key) == 3:
-            x, y, z = key
+        """Set an item in the grid"""
+        # Determine the type of the attribute and add to the appropriate collection
+        class_name = attr.__class__.__name__
+    
+        if 'Source' in class_name:
+            self.add_source(key, attr)
+        elif 'Boundary' in class_name:
+            self.add_boundary(key, attr)
+        elif 'Detector' in class_name:
+            self.add_detector(key, attr)
+        elif 'Object' in class_name:
+            self.add_object(key, attr)
         else:
-            raise KeyError("maximum number of indices for the grid is 3")
-
-        attr._register_grid(
-            grid=self,
-            x=self._handle_single_key(x),
-            y=self._handle_single_key(y),
-            z=self._handle_single_key(z),
-        )
+            raise TypeError(f"Cannot add object of type {type(attr)} to grid")
 
     def __repr__(self):
         return (
