@@ -212,14 +212,6 @@ class Grid:
 
     def _handle_single_key(self, key):
         """transform a single index key to a slice or list"""
-        try:
-            len(key)
-            return [self._handle_distance(k) for k in key]
-        except TypeError:
-            if isinstance(key, slice):
-                return self._handle_slice(key)
-            else:
-                return [self._handle_distance(key)]
         return key
 
     @property
