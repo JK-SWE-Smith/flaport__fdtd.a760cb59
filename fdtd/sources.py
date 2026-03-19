@@ -408,18 +408,6 @@ class PlaneSource:
             x = slice(
                 self.grid._handle_distance(x), self.grid._handle_distance(x) + 1, None
             )
-        if not isinstance(y, slice):
-            if isinstance(y, list):
-                (y,) = y
-            y = slice(
-                self.grid._handle_distance(y), self.grid._handle_distance(y) + 1, None
-            )
-        if not isinstance(z, slice):
-            if isinstance(z, list):
-                (z,) = z
-            z = slice(
-                self.grid._handle_distance(z), self.grid._handle_distance(z) + 1, None
-            )
 
         # if we get here, we can assume slices:
         x0 = self.grid._handle_distance(x.start if x.start is not None else 0)
@@ -445,11 +433,6 @@ class PlaneSource:
             if z0 < z1
             else (slice(z1, z0) if z0 > z1 else slice(z0, z0 + 1))
         )
-
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(0) > 0:
-            raise ValueError(
-                "Given location for PlaneSource results in slices of length 0!"
-            )
         if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) == 0:
             raise ValueError("Given location for PlaneSource is not a 2D plane!")
         if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) > 1:
