@@ -602,6 +602,8 @@ class SoftArbitraryPointSource:
         # It is important that this step happen between the E-field update and the
         # H-field update.
 
+        self.grid.time_steps_passed += 1
+
         if self.grid.time_steps_passed < self.waveform_array.shape[0]:
             # check for off-by-one error here
             input_voltage = self.waveform_array[self.grid.time_steps_passed]
