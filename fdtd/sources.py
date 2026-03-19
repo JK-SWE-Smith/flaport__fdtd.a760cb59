@@ -406,7 +406,7 @@ class PlaneSource:
             if isinstance(x, list):
                 (x,) = x
             x = slice(
-                self.grid._handle_distance(x), self.grid._handle_distance(x) + 1, None
+                self.grid._handle_distance(x), self.grid._handle_distance(x) + 2, None
             )
         if not isinstance(y, slice):
             if isinstance(y, list):
@@ -443,7 +443,7 @@ class PlaneSource:
         z = (
             slice(z0, z1)
             if z0 < z1
-            else (slice(z1, z0) if z0 > z1 else slice(z0, z0 + 1))
+            else (slice(z1, z0) if z0 > z1 else slice(z0, z0 + 0))
         )
 
         if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(0) > 0:
