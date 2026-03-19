@@ -629,7 +629,21 @@ class SoftArbitraryPointSource:
         self.source_voltage.append([[[output_voltage]]])
 
     def update_H(self):
-        pass
+        """Add the source to the magnetic field"""
+        q = self.grid.time_steps_passed
+        # if pulse
+        if self.pulse:
+            t1 = int(2 * pi / (self.frequency * self.hanning_dt / self.cycle))
+            if q < t1:
+                src = self.amplitude * hanning(
+                    self.frequency, q * self.hanning_dt, self.cycle
+                )
+            else:
+                src = 0
+        # if not pulse
+        else:
+            src = self.amplitude * sin(2 * pi * q / self.period + self.phase_shift + pi/2)
+        self.grid.H[self.x, self.y, self.z, 2] += src
 
     def __repr__(self):
         return f"{self.__class__.__name__}()"
