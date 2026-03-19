@@ -31,7 +31,6 @@ class Object:
             name: name of the object (will become available as attribute to the grid)
         """
         self.grid = None
-        self.name = name
         self.permittivity = bd.array(permittivity)
 
     def _register_grid(
