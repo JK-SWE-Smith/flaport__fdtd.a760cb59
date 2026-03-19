@@ -288,10 +288,6 @@ class PML(Boundary):
         """
         raise NotImplementedError
 
-    def _sigma(self, vect: Tensorlike):
-        """ create a cubicly increasing profile for the conductivity """
-        return 40 * vect ** 3 / (self.thickness + 1) ** 4
-
     def _register_grid(
         self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
     ):
