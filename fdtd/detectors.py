@@ -145,7 +145,6 @@ class LineDetector:
 ## BlockDetector
 class BlockDetector:
     """ A detector along a block in the FDTD grid """
-
     """ Basic copy of LineDetector code, changed detect functions """
 
     def __init__(self, name=None):
@@ -160,9 +159,8 @@ class BlockDetector:
         self.H = []
         self.name = name
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
+    def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+        ListOrSlice):
         """Register a grid to the detector
 
         Args:
@@ -188,9 +186,8 @@ class BlockDetector:
 
         self.x, self.y, self.z = self._handle_slices(x, y, z)
 
-    def _handle_slices(
-        self, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ) -> Tuple[List, List, List]:
+    def _handle_slices(self, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
+        ) ->Tuple[List, List, List]:
         """Convert slices in the grid to lists
 
         This is necessary to make the source span the volume
@@ -205,7 +202,6 @@ class BlockDetector:
             x, y, z: the x, y and z coordinates of the source as lists
 
         """
-
         # if list-indices were chosen:
         if isinstance(x, list) and isinstance(y, list) and isinstance(z, list):
             if len(x) != len(y) or len(y) != len(z) or len(z) != len(x):
@@ -233,6 +229,7 @@ class BlockDetector:
         z1 = z.stop if z.stop is not None else self.grid.Nz
 
         # we can now convert these coordinates into index lists
+        # for a block detector, we want ALL points in the volume, not just diagonal
         x = [v.item() for v in bd.arange(x0, x1 + 1)]
         y = [v.item() for v in bd.arange(y0, y1 + 1)]
         z = [v.item() for v in bd.arange(z0, z1 + 1)]
@@ -240,28 +237,12 @@ class BlockDetector:
 
     def detect_E(self):
         """ detect the electric field at a certain location in the grid """
-        # TODO: there is a performance bottleneck here (indexing with lists)
-        E = []
-        for i, row in enumerate(self.x):
-            E.append([])
-            for j, col in enumerate(self.y):
-                E[i].append([])
-                for pillar in self.z:
-                    E[i][j].append(self.grid.E[row, col, [pillar]][0])
-        # E = self.grid.E[self.x, self.y, self.z]
+        E = self.grid.E[self.x, self.y, self.z]
         self.E.append(E)
 
     def detect_H(self):
         """ detect the magnetic field at a certain location in the grid """
-        # TODO: there is a performance bottleneck here (indexing with lists)
-        H = []
-        for i, row in enumerate(self.x):
-            H.append([])
-            for j, col in enumerate(self.y):
-                H[i].append([])
-                for pillar in self.z:
-                    H[i][j].append(self.grid.H[row, col, [pillar]][0])
-        # H = self.grid.H[self.x, self.y, self.z]
+        H = self.grid.H[self.x, self.y, self.z]
         self.H.append(H)
 
     def __repr__(self):
