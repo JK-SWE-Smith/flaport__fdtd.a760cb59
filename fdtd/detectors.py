@@ -206,7 +206,6 @@ class BlockDetector:
 
         """
 
-        # if list-indices were chosen:
         if isinstance(x, list) and isinstance(y, list) and isinstance(z, list):
             if len(x) != len(y) or len(y) != len(z) or len(z) != len(x):
                 raise IndexError(
@@ -214,9 +213,6 @@ class BlockDetector:
                 )
             return x, y, z
 
-        # if a combination of list-indices and slices were chosen,
-        # convert the list-indices to slices.
-        # TODO: maybe issue a warning here?
         if isinstance(x, list):
             x = slice(x[0], x[-1], None)
         if isinstance(y, list):
@@ -224,7 +220,6 @@ class BlockDetector:
         if isinstance(z, list):
             z = slice(z[0], z[-1], None)
 
-        # if we get here, we can assume slices:
         x0 = x.start if x.start is not None else 0
         y0 = y.start if y.start is not None else 0
         z0 = z.start if z.start is not None else 0
@@ -232,9 +227,8 @@ class BlockDetector:
         y1 = y.stop if y.stop is not None else self.grid.Ny
         z1 = z.stop if z.stop is not None else self.grid.Nz
 
-        # we can now convert these coordinates into index lists
         x = [v.item() for v in bd.arange(x0, x1 + 1)]
-        y = [v.item() for v in bd.arange(y0, y1 + 1)]
+        y = [v.item() for v in bd.arange(y0, y1)]
         z = [v.item() for v in bd.arange(z0, z1 + 1)]
         return x, y, z
 
