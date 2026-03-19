@@ -347,15 +347,15 @@ class PML(Boundary):
         elif (
             (self.z.start is not None) and (self.z.stop is None) and (self.z.start < 0)
         ):
+            raise IndexError(
+                "not a valid slice for a PML. Make sure the slice is at the border of the PML"
+            )
+        else:
             self.__class__ = _PMLZhigh
             if hasattr(grid, "_zhigh_boundary"):
                 raise AttributeError("grid already has an zhigh boundary!")
             setattr(grid, "_zhigh_boundary", self)
             self._calculate_parameters(thickness=-self.z.start)
-        else:
-            raise IndexError(
-                "not a valid slice for a PML. Make sure the slice is at the border of the PML"
-            )
 
     def _handle_slice(self, s: ListOrSlice) -> slice:
         if isinstance(s, list):
