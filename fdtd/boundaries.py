@@ -528,7 +528,7 @@ class _PMLXhigh(PML):
         self.sigmaE[:, :, :, 0] = sigma[:, None, None]
 
     def _set_sigmaH(self):
-        sigma = self._sigma(bd.arange(1.0, self.thickness, 1.0))
+        sigma = self._sigma(bd.arange(0.0, self.thickness, 1.0))
         self.sigmaH = bd.zeros((self.thickness, self.grid.Ny, self.grid.Nz, 3))
         self.sigmaH[:-1, :, :, 0] = sigma[:, None, None]
 
