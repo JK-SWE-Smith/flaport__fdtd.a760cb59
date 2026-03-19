@@ -128,7 +128,6 @@ class FrequencyRoutines:
         spectrum_freqs = bd.fftfreq(length_with_padding, d=dt)
 
         if(freq_window_tuple == None):
-            begin_freq_idx = 0
             # end_freq_idx = ((length_with_padding/2)-1)
             end_freq_idx = -1
         else:
