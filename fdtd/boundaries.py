@@ -168,16 +168,16 @@ class PeriodicBoundary(Boundary):
             setattr(grid, "_ylow_boundary", self)
             setattr(grid, "_yhigh_boundary", self)
         elif self.z == 0 or self.z == -1:
+            raise IndexError(
+                "A periodic boundary should be placed at the boundary of the "
+                "grid using a single index (either 0 or -1)"
+            )
+        else:
             self.__class__ = _PeriodicBoundaryZ  # subclass of PeriodicBoundary
             if hasattr(grid, "_zlow_boundary") or hasattr(grid, "_zhigh_boundary"):
                 raise AttributeError("grid already has an zlow/zhigh boundary!")
             setattr(grid, "_zlow_boundary", self)
             setattr(grid, "_zhigh_boundary", self)
-        else:
-            raise IndexError(
-                "A periodic boundary should be placed at the boundary of the "
-                "grid using a single index (either 0 or -1)"
-            )
 
 
 # Periodic Boundaries in the X-direction
