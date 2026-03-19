@@ -412,7 +412,7 @@ class PlaneSource:
             if isinstance(y, list):
                 (y,) = y
             y = slice(
-                self.grid._handle_distance(y), self.grid._handle_distance(y) + 1, None
+                self.grid._handle_distance(y), 1 + self.grid._handle_distance(y), None
             )
         if not isinstance(z, slice):
             if isinstance(z, list):
@@ -443,23 +443,23 @@ class PlaneSource:
         z = (
             slice(z0, z1)
             if z0 < z1
-            else (slice(z1, z0) if z0 > z1 else slice(z0, z0 + 1))
+            else (slice(z1, z0) if z0 > z1 else slice(z0, 1 + z0))
         )
 
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(0) > 0:
+        if [x.stop - x.start, y.stop - y.start, z.start - z.stop].count(0) > 0:
             raise ValueError(
                 "Given location for PlaneSource results in slices of length 0!"
             )
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) == 0:
+        if [x.start - x.stop, y.start - y.stop, z.stop - z.start].count(1) == 0:
             raise ValueError("Given location for PlaneSource is not a 2D plane!")
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) > 1:
+        if [x.start - x.stop, y.stop - y.start, z.stop - z.start].count(1) > 1:
             raise ValueError(
                 "Given location for PlaneSource should have no more than one dimension in which it's flat.\n"
                 "Use a LineSource for lower dimensional sources."
             )
 
         self._Epol = 'xyz'.index(self.polarization)
-        if (x.stop - x.start == 1 and self.polarization == 'x') or \
+        if (self.polarization == 'x' and x.stop - x.start == 1) or \
            (y.stop - y.start == 1 and self.polarization == 'y') or \
            (z.stop - z.start == 1 and self.polarization == 'z'):
             raise ValueError(
