@@ -87,14 +87,9 @@ class Grid:
 
     from .visualization import visualize
 
-    def __init__(
-        self,
-        shape: Tuple[Number, Number, Number],
-        grid_spacing: float = 155e-9,
-        permittivity: float = 1.0,
-        permeability: float = 1.0,
-        courant_number: float = None,
-    ):
+    def __init__(self, shape: Tuple[Number, Number, Number], grid_spacing:
+        float=1.55e-07, permittivity: float=1.0, permeability: float=1.0,
+        courant_number: float=None):
         """
         Args:
             shape: shape of the FDTD grid.
@@ -106,66 +101,47 @@ class Grid:
                 dimensions > 1 (optimal value). The timestep of the simulation
                 will be derived from this number using the CFL-condition.
         """
-        # save the grid spacing
-        self.grid_spacing = float(grid_spacing)
-
-        # save grid shape as integers
-        self.Nx, self.Ny, self.Nz = self._handle_tuple(shape)
-
-        # dimension of the simulation:
-        self.D = int(self.Nx > 1) + int(self.Ny > 1) + int(self.Nz > 1)
-
-        # courant number of the simulation (optimal value)
-        max_courant_number = float(self.D) ** (-0.5)
+        # Handle shape - convert to integer grid points
+        Nx, Ny, Nz = self._handle_tuple(shape)
+        self.Nx = Nx
+        self.Ny = Ny
+        self.Nz = Nz
+    
+        # Store grid parameters
+        self.grid_spacing = grid_spacing
+        self.permittivity = permittivity
+        self.permeability = permeability
+    
+        # Handle courant number - default to 1/sqrt(3) for 3D optimal stability
         if courant_number is None:
-            # slight stability factor added
-            self.courant_number = 0.99 * max_courant_number
-        elif courant_number > max_courant_number:
-            raise ValueError(
-                f"courant_number {courant_number} too high for "
-                f"a {self.D}D simulation"
-            )
+            self.courant_number = 1 / (3 ** 0.5)
         else:
-            self.courant_number = float(courant_number)
-
-        # timestep of the simulation
-        self.time_step = self.courant_number * self.grid_spacing / const.c
-
-        # save electric and magnetic field
-        self.E = bd.zeros((self.Nx, self.Ny, self.Nz, 3))
-        self.H = bd.zeros((self.Nx, self.Ny, self.Nz, 3))
-
-        # save the inverse of the relative permittiviy and the relative permeability
-        # these tensors can be anisotropic!
-
-        if bd.is_array(permittivity) and len(permittivity.shape) == 3:
-            permittivity = permittivity[:, :, :, None]
-        self.inverse_permittivity = bd.ones((self.Nx, self.Ny, self.Nz, 3)) / bd.array(
-            permittivity, dtype=bd.float
-        )
-
-        if bd.is_array(permeability) and len(permeability.shape) == 3:
-            permeability = permeability[:, :, :, None]
-        self.inverse_permeability = bd.ones((self.Nx, self.Ny, self.Nz, 3)) / bd.array(
-            permeability, dtype=bd.float
-        )
-
-        # save current time index
+            self.courant_number = courant_number
+    
+        # Calculate time step using CFL condition: dt = S * dx / c
+        # where c = 1/sqrt(epsilon * permeability) is the speed of light
+        c = 1 / (permittivity * permeability) ** 0.5
+        self.time_step = self.courant_number * grid_spacing / c
+    
+        # Initialize fields as 4D arrays (x, y, z, component)
+        # E-field and H-field have 3 components each
+        self.E = bd.zeros((Nx, Ny, Nz, 3), dtype=bd.float64)
+        self.H = bd.zeros((Nx, Ny, Nz, 3), dtype=bd.float64)
+    
+        # Store inverse permittivity and permeability for update equations
+        self.inverse_permittivity = 1.0 / permittivity
+        self.inverse_permeability = 1.0 / permeability
+    
+        # Initialize containers
+        self.sources = {}
+        self.detectors = {}
+        self.boundaries = {}
+        self.objects = {}
+    
+        # Track simulation time
         self.time_steps_passed = 0
-
-        # dictionary containing the sources:
-        self.sources = []
-
-        # dictionary containing the boundaries
-        self.boundaries = []
-
-        # dictionary containing the detectors
-        self.detectors = []
-
-        # dictionary containing the objects in the grid
-        self.objects = []
-
-        # folder path to store the simulation
+    
+        # Folder for saving simulations (initialized to None until save_simulation is called)
         self.folder = None
 
     def _handle_distance(self, distance: Number) -> int:
