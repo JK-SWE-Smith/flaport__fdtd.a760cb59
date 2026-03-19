@@ -70,7 +70,7 @@ def curl_H(H: Tensorlike) -> Tensorlike:
     curl[:, :, 1:, 1] += H[:, :, 1:, 0] - H[:, :, :-1, 0]
     curl[1:, :, :, 1] -= H[1:, :, :, 2] - H[:-1, :, :, 2]
 
-    curl[1:, :, :, 2] += H[1:, :, :, 1] - H[:-1, :, :, 1]
+    curl[:, 1:, :, 2] += H[:, 1:, :, 1] - H[:, :-1, :, 1]
     curl[:, 1:, :, 2] -= H[:, 1:, :, 0] - H[:, :-1, :, 0]
 
     return curl
@@ -117,16 +117,6 @@ class Grid:
 
         # courant number of the simulation (optimal value)
         max_courant_number = float(self.D) ** (-0.5)
-        if courant_number is None:
-            # slight stability factor added
-            self.courant_number = 0.99 * max_courant_number
-        elif courant_number > max_courant_number:
-            raise ValueError(
-                f"courant_number {courant_number} too high for "
-                f"a {self.D}D simulation"
-            )
-        else:
-            self.courant_number = float(courant_number)
 
         # timestep of the simulation
         self.time_step = self.courant_number * self.grid_spacing / const.c
@@ -134,12 +124,6 @@ class Grid:
         # save electric and magnetic field
         self.E = bd.zeros((self.Nx, self.Ny, self.Nz, 3))
         self.H = bd.zeros((self.Nx, self.Ny, self.Nz, 3))
-
-        # save the inverse of the relative permittiviy and the relative permeability
-        # these tensors can be anisotropic!
-
-        if bd.is_array(permittivity) and len(permittivity.shape) == 3:
-            permittivity = permittivity[:, :, :, None]
         self.inverse_permittivity = bd.ones((self.Nx, self.Ny, self.Nz, 3)) / bd.array(
             permittivity, dtype=bd.float
         )
