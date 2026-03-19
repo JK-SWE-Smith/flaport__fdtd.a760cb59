@@ -243,7 +243,8 @@ class Grid:
         return (self.Nx, self.Ny, self.Nz)
 
     @property
-    def time_passed(self) -> float:
+    @property
+    def time_passed(self) ->float:
         """get the total time passed"""
         return self.time_steps_passed * self.time_step
 
