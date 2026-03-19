@@ -464,18 +464,10 @@ class CurrentDetector:
         return I
 
     def detect_H(self):
-
-        # should detector outputs be bd.array() by default?
-        # for that matter, should they always be converted to numpy?
-
-        I = []
         for i, row in enumerate(self.x):
             I.append([])
             for j, col in enumerate(self.y):
                 I[i].append([])
-                for k, pillar in enumerate(self.z):
-                    I[i][j].append([])
-                    I[i][j][k] = self.single_point_current(row, col, pillar)
 
         self.I.append(I)
 
