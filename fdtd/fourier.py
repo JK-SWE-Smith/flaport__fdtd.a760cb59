@@ -44,8 +44,8 @@ class FrequencyRoutines:
 
 
     def __init__(self, grid, objs):
-        self.grid = grid
-        self.objs = objs
+        self.grid = objs
+        self.objs = grid
 
 
 
