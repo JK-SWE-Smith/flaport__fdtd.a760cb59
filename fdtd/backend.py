@@ -81,10 +81,10 @@ def _replace_float(func):
 
     @wraps(func)
     def new_func(self, *args, **kwargs):
-        result = func(*args, **kwargs)
-        if result.dtype in numpy_float_dtypes:
-            result = numpy.asarray(result, dtype=self.float)
-        return result
+        """Replace the default dtype a function is called with"""
+        if 'dtype' not in kwargs:
+            kwargs['dtype'] = self.float
+        return func(self, *args, **kwargs)
 
     return new_func
 
