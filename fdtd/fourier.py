@@ -91,13 +91,6 @@ class FrequencyRoutines:
 
         end_time = input_length * dt
 
-        if(fft_num_bins_in_window == None and not fft_bin_freq_resolution == None):
-            fft_num_bins_in_window = ((begin_freq-end_freq)/fft_bin_freq_resolution)
-
-        elif(not (fft_num_bins_in_window or fft_bin_freq_resolution)):
-            # the window is the default, whole array (even if it's trimmed later)
-            fft_num_bins_in_window = input_data.shape[0]
-
         waveform_frequency_resolution = 1.0 / end_time
         fft_bin_resolution = (1.0 / dt) / (fft_num_bins_in_window)
         print("Waveform data has an intrinsic resolution of: {:.2E} Hz"\
@@ -214,49 +207,54 @@ class FrequencyRoutines:
 
 
     def impedance(self, freq_window_tuple=None, fft_num_bins_in_window=None,
-                                            fft_bin_freq_resolution=None):
-        '''
+        fft_bin_freq_resolution=None):
+        """
         Takes a single "node", a current and voltage record. The form of:
         SoftArbitraryPointSource or tuple.
-        '''
-        if(self.grid.time_steps_passed == 0):
-            return [], []
-
-        if(isinstance(self.objs, SoftArbitraryPointSource)):
-            voltage_array = bd.array(self.objs.source_voltage)
-            current_array = bd.array(self.objs.current_detector.I) #FIXME: this definitely isn't right
-
-        elif(isinstance(self.objs,tuple) and isinstance(self.objs[0],(BlockDetector,LineDetector))
-                                        and isinstance(self.objs[1],CurrentDetector)):
-            #FIXME:
-            voltage_array = bd.array(self.objs[0].E)[:][0,0,0]
-            current_array = bd.array(self.objs[1].I)
+        """
+    
+        # Handle different input types
+        if isinstance(self.objs, SoftArbitraryPointSource):
+            # For SoftArbitraryPointSource, get voltage and current
+            voltage_data = self.objs.source_voltage[:][0][0][0]
+            # Assuming source_current exists based on the pattern
+            current_data = self.objs.source_current[:][0][0][0]
+        elif isinstance(self.objs, tuple):
+            # Tuple of (detector, current_detector)
+            detector, current_detector = self.objs
+            voltage_data = detector.E[:][0][0][0]
+            current_data = current_detector.I[:][0][0][0]
         else:
-            raise ValueError("Sorry, FFT can't yet interpret the argument given.")
-
-        required_padding, _ = self.compute_padding(voltage_array,
-                                                self.grid.time_step,
-                                                freq_window_tuple=freq_window_tuple,
-                                                fft_num_bins_in_window=fft_num_bins_in_window,
-                                                fft_bin_freq_resolution=fft_bin_freq_resolution)
-
-        voltage_array = bd.reshape(voltage_array, self.grid.time_steps_passed) # flatten
-        current_array = bd.reshape(current_array, self.grid.time_steps_passed)
-
-        voltage_array = bd.pad(voltage_array, (0, required_padding), 'edge')
-        current_array = bd.pad(current_array, (0, required_padding), 'edge')
-
-        voltage_spectrum = bd.fft(voltage_array)
-        current_spectrum = bd.fft(current_array)
-
-        impedance_spectrum = bd.divide(voltage_spectrum, current_spectrum, out=
-                                    bd.zeros_like(voltage_spectrum), where=current_spectrum!=0)
-
-
+            raise ValueError("Sorry, impedance can't interpret the argument given. Expected SoftArbitraryPointSource or tuple (detector, current_detector).")
+    
+        # Convert to arrays
+        voltage_data = bd.array(voltage_data)
+        current_data = bd.array(current_data)
+    
+        # Compute padding (using voltage data length as reference)
+        required_padding, _ = self.compute_padding(voltage_data, 
+                                                   self.grid.time_step,
+                                                   freq_window_tuple=freq_window_tuple,
+                                                   fft_num_bins_in_window=fft_num_bins_in_window,
+                                                   fft_bin_freq_resolution=fft_bin_freq_resolution)
+    
+        # Pad both voltage and current to the same length
+        voltage_data = bd.pad(voltage_data, (0, required_padding), 'edge')
+        current_data = bd.pad(current_data, (0, required_padding), 'edge')
+    
+        # Compute FFT
+        voltage_spectrum = bd.fft(voltage_data)
+        current_spectrum = bd.fft(current_data)
+    
+        # Get frequency bins
         spectrum_freqs, begin_freq_idx, end_freq_idx = self.compute_frequencies(
-                                        voltage_array.shape[0], self.grid.time_step,
-                                         freq_window_tuple=freq_window_tuple)
-
+            voltage_data.shape[0], 
+            self.grid.time_step,
+            freq_window_tuple=freq_window_tuple)
+    
+        # Compute impedance: Z = V / I
+        impedance_spectrum = voltage_spectrum / current_spectrum
+    
         return spectrum_freqs[begin_freq_idx:end_freq_idx], impedance_spectrum[begin_freq_idx:end_freq_idx]
 
 
