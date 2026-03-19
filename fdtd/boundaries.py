@@ -626,31 +626,15 @@ class _PMLZhigh(PML):
 
 
 def DomainBorderPML(grid, border_cells=5):
-    '''
+    """
     Some problem setups require a layer of PML all the way around the problem.
     This is a convenience function to add such a layer to an existing grid.
     Caution: Alters grid in-place.
-    '''
-    # Doesn't return anything, unlike other .boundaries functions - is that breaking the API?
-    # There might be a more straightforward numpy slicing solution...
-    # maybe with
-    # raw = np.pad(raw, [(pcb.pml_cells, pcb.pml_cells), (pcb.pml_cells, pcb.pml_cells),
-    #    (pcb.pml_cells, pcb.pml_cells)], mode='constant') and then indexing the grid by that?
-
-    if(grid.Nx < border_cells*2 or grid.Ny < border_cells*2 or grid.Nz < border_cells*2):
-        raise IndexError("PML border_cells larger than domain!")
-
-    #overly-complicated slicing doesn't overlap,
-    #haven't checked if that's important
-
-    #top and bottom
-    grid[:, : ,0:border_cells] = PML()
-    grid[:, : ,-border_cells:] = PML()
-
-    #left and right
-    grid[0:border_cells, :, border_cells:-border_cells] = PML()
-    grid[-border_cells:, :, border_cells:-border_cells] = PML()
-
-    #front and back
-    grid[border_cells:-border_cells, 0:border_cells, border_cells:-border_cells] = PML()
-    grid[border_cells:-border_cells, -border_cells:, border_cells:-border_cells] = PML()
+    """
+    # Add PML to all 6 faces of the grid
+    grid[0:border_cells, :, :] = PML()
+    grid[-border_cells:, :, :] = PML()
+    grid[:, 0:border_cells, :] = PML()
+    grid[:, -border_cells:, :] = PML()
+    grid[:, :, 0:border_cells] = PML()
+    grid[:, :, -border_cells:] = PML()
