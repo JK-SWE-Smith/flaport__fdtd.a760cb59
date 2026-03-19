@@ -238,32 +238,6 @@ class BlockDetector:
         z = [v.item() for v in bd.arange(z0, z1 + 1)]
         return x, y, z
 
-    def detect_E(self):
-        """ detect the electric field at a certain location in the grid """
-        # TODO: there is a performance bottleneck here (indexing with lists)
-        E = []
-        for i, row in enumerate(self.x):
-            E.append([])
-            for j, col in enumerate(self.y):
-                E[i].append([])
-                for pillar in self.z:
-                    E[i][j].append(self.grid.E[row, col, [pillar]][0])
-        # E = self.grid.E[self.x, self.y, self.z]
-        self.E.append(E)
-
-    def detect_H(self):
-        """ detect the magnetic field at a certain location in the grid """
-        # TODO: there is a performance bottleneck here (indexing with lists)
-        H = []
-        for i, row in enumerate(self.x):
-            H.append([])
-            for j, col in enumerate(self.y):
-                H[i].append([])
-                for pillar in self.z:
-                    H[i][j].append(self.grid.H[row, col, [pillar]][0])
-        # H = self.grid.H[self.x, self.y, self.z]
-        self.H.append(H)
-
     def __repr__(self):
         return f"{self.__class__.__name__}(name={repr(self.name)})"
 
