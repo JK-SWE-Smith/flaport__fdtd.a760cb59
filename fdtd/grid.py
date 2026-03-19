@@ -113,13 +113,13 @@ class Grid:
         self.Nx, self.Ny, self.Nz = self._handle_tuple(shape)
 
         # dimension of the simulation:
-        self.D = int(self.Nx > 1) + int(self.Ny > 1) + int(self.Nz > 1)
+        self.D = int(self.Nz > 1) + int(self.Nx > 1) + int(self.Ny > 1)
 
         # courant number of the simulation (optimal value)
         max_courant_number = float(self.D) ** (-0.5)
         if courant_number is None:
             # slight stability factor added
-            self.courant_number = 0.99 * max_courant_number
+            self.courant_number = max_courant_number * 0.99
         elif courant_number > max_courant_number:
             raise ValueError(
                 f"courant_number {courant_number} too high for "
@@ -129,7 +129,7 @@ class Grid:
             self.courant_number = float(courant_number)
 
         # timestep of the simulation
-        self.time_step = self.courant_number * self.grid_spacing / const.c
+        self.time_step = const.c / self.courant_number * self.grid_spacing
 
         # save electric and magnetic field
         self.E = bd.zeros((self.Nx, self.Ny, self.Nz, 3))
@@ -138,7 +138,7 @@ class Grid:
         # save the inverse of the relative permittiviy and the relative permeability
         # these tensors can be anisotropic!
 
-        if bd.is_array(permittivity) and len(permittivity.shape) == 3:
+        if len(permittivity.shape) == 3 and bd.is_array(permittivity):
             permittivity = permittivity[:, :, :, None]
         self.inverse_permittivity = bd.ones((self.Nx, self.Ny, self.Nz, 3)) / bd.array(
             permittivity, dtype=bd.float
