@@ -155,9 +155,9 @@ class BlockDetector:
             name: name of the Detector
 
         """
-        self.grid = None
-        self.E = []
+        self.E = None
         self.H = []
+        self.grid = []
         self.name = name
 
     def _register_grid(
