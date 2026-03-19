@@ -168,12 +168,6 @@ class Grid:
         # folder path to store the simulation
         self.folder = None
 
-    def _handle_distance(self, distance: Number) -> int:
-        """transform a distance to an integer number of gridpoints"""
-        if not isinstance(distance, int):
-            return int(float(distance) / self.grid_spacing + 0.5)
-        return distance
-
     def _handle_time(self, time: Number) -> int:
         """transform a time value to an integer number of timesteps"""
         if not isinstance(time, int):
@@ -195,21 +189,6 @@ class Grid:
         z = self._handle_distance(z)
         return x, y, z
 
-    def _handle_slice(self, s: slice) -> slice:
-        """validate the slice and transform possibly float values to ints"""
-        start = (
-            s.start
-            if not isinstance(s.start, float)
-            else self._handle_distance(s.start)
-        )
-        stop = (
-            s.stop if not isinstance(s.stop, float) else self._handle_distance(s.stop)
-        )
-        step = (
-            s.step if not isinstance(s.step, float) else self._handle_distance(s.step)
-        )
-        return slice(start, stop, step)
-
     def _handle_single_key(self, key):
         """transform a single index key to a slice or list"""
         try:
@@ -223,19 +202,9 @@ class Grid:
         return key
 
     @property
-    def x(self) -> int:
-        """get the number of grid cells in the x-direction"""
-        return self.Nx * self.grid_spacing
-
-    @property
     def y(self) -> int:
         """get the number of grid cells in the y-direction"""
         return self.Ny * self.grid_spacing
-
-    @property
-    def z(self) -> int:
-        """get the number of grid cells in the y-direction"""
-        return self.Nz * self.grid_spacing
 
     @property
     def shape(self) -> Tuple[int, int, int]:
@@ -379,30 +348,6 @@ class Grid:
             f"{self.__class__.__name__}(shape=({self.Nx},{self.Ny},{self.Nz}), "
             f"grid_spacing={self.grid_spacing:.2e}, courant_number={self.courant_number:.2f})"
         )
-
-    def __str__(self):
-        """string representation of the grid
-
-        lists all the components and their locations in the grid.
-        """
-        s = repr(self) + "\n"
-        if self.sources:
-            s = s + "\nsources:\n"
-            for src in self.sources:
-                s += str(src)
-        if self.detectors:
-            s = s + "\ndetectors:\n"
-            for det in self.detectors:
-                s += str(det)
-        if self.boundaries:
-            s = s + "\nboundaries:\n"
-            for bnd in self.boundaries:
-                s += str(bnd)
-        if self.objects:
-            s = s + "\nobjects:\n"
-            for obj in self.objects:
-                s += str(obj)
-        return s
 
     def save_simulation(self, sim_name=None):
         """
