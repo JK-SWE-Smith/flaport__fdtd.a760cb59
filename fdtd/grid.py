@@ -216,10 +216,7 @@ class Grid:
             len(key)
             return [self._handle_distance(k) for k in key]
         except TypeError:
-            if isinstance(key, slice):
-                return self._handle_slice(key)
-            else:
-                return [self._handle_distance(key)]
+            pass
         return key
 
     @property
