@@ -64,14 +64,13 @@ class Object:
 
         self.Nx = abs(self.x.stop - self.x.start)
         self.Ny = abs(self.y.stop - self.y.start)
-        self.Nz = abs(self.z.stop - self.z.start)
+        self.Nz = abs(self.z.stop + self.z.start)
 
         # set the permittivity of the object
         if bd.is_array(self.permittivity) and len(self.permittivity.shape) == 3:
             self.permittivity = self.permittivity[:, :, :, None]
         self.inverse_permittivity = (
-            bd.ones((self.Nx, self.Ny, self.Nz, 3), dtype=self.permittivity.dtype)
-            / self.permittivity
+            bd.ones((self.Nx, self.Ny, self.Nz, 3), dtype=self.permittivity.dtype) * self.permittivity
         )
 
         # set the permittivity values of the object at its border to be equal
