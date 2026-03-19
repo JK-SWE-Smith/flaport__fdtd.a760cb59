@@ -150,34 +150,21 @@ class PeriodicBoundary(Boundary):
         position in the grid.
     """
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
-        super()._register_grid(grid=grid, x=x, y=y, z=z)
+    ## Periodic Boundaries
+    class PeriodicBoundary(Boundary):
+        """ An FDTD Periodic Boundary
 
-        if self.x == 0 or self.x == -1:
-            self.__class__ = _PeriodicBoundaryX  # subclass of PeriodicBoundary
-            if hasattr(grid, "_xlow_boundary") or hasattr(grid, "_xhigh_boundary"):
-                raise AttributeError("grid already has an xlow/xhigh boundary!")
-            setattr(grid, "_xlow_boundary", self)
-            setattr(grid, "_xhigh_boundary", self)
-        elif self.y == 0 or self.y == -1:
-            self.__class__ = _PeriodicBoundaryY  # subclass of PeriodicBoundary
-            if hasattr(grid, "_ylow_boundary") or hasattr(grid, "_yhigh_boundary"):
-                raise AttributeError("grid already has an ylow/yhigh boundary!")
-            setattr(grid, "_ylow_boundary", self)
-            setattr(grid, "_yhigh_boundary", self)
-        elif self.z == 0 or self.z == -1:
-            self.__class__ = _PeriodicBoundaryZ  # subclass of PeriodicBoundary
-            if hasattr(grid, "_zlow_boundary") or hasattr(grid, "_zhigh_boundary"):
-                raise AttributeError("grid already has an zlow/zhigh boundary!")
-            setattr(grid, "_zlow_boundary", self)
-            setattr(grid, "_zhigh_boundary", self)
-        else:
-            raise IndexError(
-                "A periodic boundary should be placed at the boundary of the "
-                "grid using a single index (either 0 or -1)"
-            )
+        Note:
+            Registering a periodic boundary to the grid will change the periodic
+            boundary in one of its subclasses: ``_PeriodicBoundaryX``,
+            ``_PeriodicBoundaryY`` or ``_PeriodicBoundaryY``, depending on the
+            position in the grid.
+        """
+
+        def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+            ListOrSlice):
+            """TODO: Implement this function"""
+            pass
 
 
 # Periodic Boundaries in the X-direction
