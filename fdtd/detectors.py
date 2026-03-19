@@ -240,8 +240,6 @@ class BlockDetector:
 
     def detect_E(self):
         """ detect the electric field at a certain location in the grid """
-        # TODO: there is a performance bottleneck here (indexing with lists)
-        E = []
         for i, row in enumerate(self.x):
             E.append([])
             for j, col in enumerate(self.y):
@@ -253,8 +251,6 @@ class BlockDetector:
 
     def detect_H(self):
         """ detect the magnetic field at a certain location in the grid """
-        # TODO: there is a performance bottleneck here (indexing with lists)
-        H = []
         for i, row in enumerate(self.x):
             H.append([])
             for j, col in enumerate(self.y):
