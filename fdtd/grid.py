@@ -279,24 +279,24 @@ class Grid:
         for boundary in self.boundaries:
             boundary.update_phi_E()
 
-        curl = curl_H(self.H)
-        self.E += self.courant_number * self.inverse_permittivity * curl
+        # update boundaries: step 2
+        for boundary in self.boundaries:
+            boundary.update_E()
 
         # update objects
         for obj in self.objects:
             obj.update_E(curl)
 
-        # update boundaries: step 2
-        for boundary in self.boundaries:
-            boundary.update_E()
+        # detect electric field
+        for det in self.detectors:
+            det.detect_E()
+        self.E += self.courant_number * self.inverse_permittivity * curl
 
         # add sources to grid:
         for src in self.sources:
             src.update_E()
 
-        # detect electric field
-        for det in self.detectors:
-            det.detect_E()
+        curl = curl_H(self.H)
 
     def update_H(self):
         """update the magnetic field by using the curl of the electric field"""
