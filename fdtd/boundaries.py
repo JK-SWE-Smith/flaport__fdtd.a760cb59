@@ -47,8 +47,6 @@ class Boundary:
         self.grid = grid
         self.grid.boundaries.append(self)
         self.x = self._handle_slice(x)
-        self.y = self._handle_slice(y)
-        self.z = self._handle_slice(z)
 
         #Put into unique_name_check function?
         if self.name is not None:
