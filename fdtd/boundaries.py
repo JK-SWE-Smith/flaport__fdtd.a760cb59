@@ -308,54 +308,6 @@ class PML(Boundary):
                 raise AttributeError("grid already has an xlow boundary!")
             setattr(grid, "_xlow_boundary", self)
             self._calculate_parameters(thickness=self.x.stop)
-        elif (
-            (self.x.start is not None) and (self.x.stop is None) and (self.x.start < 0)
-        ):
-            self.__class__ = _PMLXhigh
-            if hasattr(grid, "_xhigh_boundary"):
-                raise AttributeError("grid already has an xhigh boundary!")
-            setattr(grid, "_xhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.x.start)
-        elif (
-            (self.y.start is None or self.y.start == 0)
-            and (self.y.stop is not None)
-            and (self.y.stop > 0)
-        ):
-            self.__class__ = _PMLYlow
-            if hasattr(grid, "_ylow_boundary"):
-                raise AttributeError("grid already has an ylow boundary!")
-            setattr(grid, "_ylow_boundary", self)
-            self._calculate_parameters(thickness=self.y.stop)
-        elif (
-            (self.y.start is not None) and (self.y.stop is None) and (self.y.start < 0)
-        ):
-            self.__class__ = _PMLYhigh
-            if hasattr(grid, "_yhigh_boundary"):
-                raise AttributeError("grid already has an yhigh boundary!")
-            setattr(grid, "_yhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.y.start)
-        elif (
-            (self.z.start is None or self.z.start == 0)
-            and (self.z.stop is not None)
-            and (self.z.stop > 0)
-        ):
-            self.__class__ = _PMLZlow
-            if hasattr(grid, "_zlow_boundary"):
-                raise AttributeError("grid already has an zlow boundary!")
-            setattr(grid, "_zlow_boundary", self)
-            self._calculate_parameters(thickness=self.z.stop)
-        elif (
-            (self.z.start is not None) and (self.z.stop is None) and (self.z.start < 0)
-        ):
-            self.__class__ = _PMLZhigh
-            if hasattr(grid, "_zhigh_boundary"):
-                raise AttributeError("grid already has an zhigh boundary!")
-            setattr(grid, "_zhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.z.start)
-        else:
-            raise IndexError(
-                "not a valid slice for a PML. Make sure the slice is at the border of the PML"
-            )
 
     def _handle_slice(self, s: ListOrSlice) -> slice:
         if isinstance(s, list):
