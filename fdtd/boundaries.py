@@ -236,7 +236,7 @@ class PML(Boundary):
         in the grid.
     """
 
-    def __init__(self, a: float = 1e-8, name: str = None):
+    def __init__(self, a: float=1e-08, name: str=None):
         """ Perfectly Matched Layer
 
         Args:
@@ -244,12 +244,26 @@ class PML(Boundary):
             name: name of the PML
         """
         super().__init__(name=name)
-
-        # TODO: to make this a PML parameter, the *normal* curl equations need to be updated
-        self.k = 1.0
-        self.thickness = 0
-
         self.a = a
+        self.thickness = None
+        
+        # PML parameters (to be calculated)
+        self.kappaE = None
+        self.kappaH = None
+        self.sigmaE = None
+        self.sigmaH = None
+        
+        # Auxiliary fields for split-field PML
+        self.psi_Ex = None
+        self.psi_Ey = None
+        self.psi_Ez = None
+        self.psi_Hx = None
+        self.psi_Hy = None
+        self.psi_Hz = None
+        
+        # Convolution terms
+        self.phi_E = None
+        self.phi_H = None
 
     def _set_locations(self):
         """ helper function
@@ -260,7 +274,8 @@ class PML(Boundary):
             self.locy: the location of the PML (only y coordinates)
             self.locz: the location of the PML (only z coordinates)
         """
-        raise NotImplementedError
+        # Default implementation - will be overridden by subclasses
+        pass
 
     def _set_shape(self):
         """ helper function
@@ -268,7 +283,8 @@ class PML(Boundary):
         sets:
             self.shape: the shape of the PML
         """
-        raise NotImplementedError
+        # Default implementation - will be overridden by subclasses
+        pass
 
     def _set_sigmaE(self):
         """ helper function
@@ -277,7 +293,8 @@ class PML(Boundary):
             self.sigmaE: the electric conductivity (responsible for the absorption) of
                 the PML
         """
-        raise NotImplementedError
+        # Default implementation - will be overridden by subclasses
+        pass
 
     def _set_sigmaH(self):
         """ helper function
@@ -286,125 +303,94 @@ class PML(Boundary):
             self.sigmaH: the magnetic conductivity (responsible for the absorption) of
                 the PML
         """
-        raise NotImplementedError
+        # Default implementation - will be overridden by subclasses
+        pass
 
     def _sigma(self, vect: Tensorlike):
         """ create a cubicly increasing profile for the conductivity """
-        return 40 * vect ** 3 / (self.thickness + 1) ** 4
+        # Cubic increasing profile: sigma = sigma_max * (position/thickness)^3
+        # Using normalized position from 0 to 1
+        return self.sigma_max * (vect / self.thickness) ** 3
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
-
+    def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+        ListOrSlice):
+        """ Register a PML to the grid and determine its position """
+        # First call parent _register_grid
         super()._register_grid(grid=grid, x=x, y=y, z=z)
-
-        if (
-            (self.x.start is None or self.x.start == 0)
-            and (self.x.stop is not None)
-            and (self.x.stop > 0)
-        ):
-            self.__class__ = _PMLXlow
-            if hasattr(grid, "_xlow_boundary"):
-                raise AttributeError("grid already has an xlow boundary!")
+        
+        # Determine which subclass to use based on position
+        if self.x == 0 or self.x == -1:
+            self.__class__ = _PMLXlow if self.x == 0 else _PMLXhigh
+            if hasattr(grid, "_xlow_boundary") or hasattr(grid, "_xhigh_boundary"):
+                raise AttributeError("grid already has an xlow/xhigh PML!")
             setattr(grid, "_xlow_boundary", self)
-            self._calculate_parameters(thickness=self.x.stop)
-        elif (
-            (self.x.start is not None) and (self.x.stop is None) and (self.x.start < 0)
-        ):
-            self.__class__ = _PMLXhigh
-            if hasattr(grid, "_xhigh_boundary"):
-                raise AttributeError("grid already has an xhigh boundary!")
             setattr(grid, "_xhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.x.start)
-        elif (
-            (self.y.start is None or self.y.start == 0)
-            and (self.y.stop is not None)
-            and (self.y.stop > 0)
-        ):
-            self.__class__ = _PMLYlow
-            if hasattr(grid, "_ylow_boundary"):
-                raise AttributeError("grid already has an ylow boundary!")
+        elif self.y == 0 or self.y == -1:
+            self.__class__ = _PMLYlow if self.y == 0 else _PMLYhigh
+            if hasattr(grid, "_ylow_boundary") or hasattr(grid, "_yhigh_boundary"):
+                raise AttributeError("grid already has an ylow/yhigh PML!")
             setattr(grid, "_ylow_boundary", self)
-            self._calculate_parameters(thickness=self.y.stop)
-        elif (
-            (self.y.start is not None) and (self.y.stop is None) and (self.y.start < 0)
-        ):
-            self.__class__ = _PMLYhigh
-            if hasattr(grid, "_yhigh_boundary"):
-                raise AttributeError("grid already has an yhigh boundary!")
             setattr(grid, "_yhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.y.start)
-        elif (
-            (self.z.start is None or self.z.start == 0)
-            and (self.z.stop is not None)
-            and (self.z.stop > 0)
-        ):
-            self.__class__ = _PMLZlow
-            if hasattr(grid, "_zlow_boundary"):
-                raise AttributeError("grid already has an zlow boundary!")
+        elif self.z == 0 or self.z == -1:
+            self.__class__ = _PMLZlow if self.z == 0 else _PMLZhigh
+            if hasattr(grid, "_zlow_boundary") or hasattr(grid, "_zhigh_boundary"):
+                raise AttributeError("grid already has an zlow/zhigh PML!")
             setattr(grid, "_zlow_boundary", self)
-            self._calculate_parameters(thickness=self.z.stop)
-        elif (
-            (self.z.start is not None) and (self.z.stop is None) and (self.z.start < 0)
-        ):
-            self.__class__ = _PMLZhigh
-            if hasattr(grid, "_zhigh_boundary"):
-                raise AttributeError("grid already has an zhigh boundary!")
             setattr(grid, "_zhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.z.start)
         else:
             raise IndexError(
-                "not a valid slice for a PML. Make sure the slice is at the border of the PML"
+                "A PML should be placed at the boundary of the "
+                "grid using a single index (either 0 or -1)"
             )
 
     def _handle_slice(self, s: ListOrSlice) -> slice:
+        """ Handle slice conversion for PML """
         if isinstance(s, list):
-            raise ValueError("One can only use slices to index the grid for a PML")
+            if len(s) > 1:
+                raise ValueError(
+                    "Use slices or single numbers to index the grid for a boundary"
+                )
+            return slice(s[0], s[0] + 1) if isinstance(s[0], int) else s[0]
         if isinstance(s, slice):
+            if (
+                s.start is not None
+                and s.stop is not None
+                and (s.start == s.stop or abs(s.start - s.stop) == 1)
+            ):
+                return slice(s.start, s.start + 1) if s.start is not None else slice(None)
             return s
         raise ValueError("Invalid grid indexing used for boundary")
 
-    def _calculate_parameters(self, thickness: int = 10):
+    def _calculate_parameters(self, thickness: int=10):
         """ Calculate the parameters for the PML
 
         Args:
             thickness=10: The thickness of the PML. The thickness can be specified as
                 integer [gridpoints] or as float [meters].
         """
-
         self.thickness = thickness
-
-        # set orientation dependent parameters: (different for x, y, z-PML)
-        # NOTE: these methods are implemented by the subclasses of PML.
-        self._set_locations()
+        
+        # Maximum conductivity (in S/m for electric, S/m for magnetic)
+        # Using typical value for PML
+        self.sigma_max = 0.8 * (self.a + 1) / (self.a)
+        
+        # Set up the PML parameters
         self._set_shape()
+        self._set_locations()
         self._set_sigmaE()
         self._set_sigmaH()
-
-        # set the other parameters
-        Nx, Ny, Nz = self.shape  # is defined by _set_shape()
-        self.phi_E = bd.zeros((Nx, Ny, Nz, 3))
-        self.phi_H = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Ex = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Ey = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Ez = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Hx = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Hy = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Hz = bd.zeros((Nx, Ny, Nz, 3))
-
-        self.bE = bd.exp(-(self.sigmaE / self.k + self.a) * self.grid.courant_number)
-        self.cE = (
-            (self.bE - 1.0)
-            * self.sigmaE  # is defined by _set_sigmaE()
-            / (self.sigmaE * self.k + self.a * self.k ** 2)
-        )
-
-        self.bH = bd.exp(-(self.sigmaH / self.k + self.a) * self.grid.courant_number)
-        self.cH = (
-            (self.bH - 1.0)
-            * self.sigmaH  # is defined by _set_sigmaH()
-            / (self.sigmaH * self.k + self.a * self.k ** 2)
-        )
+        
+        # Initialize auxiliary fields
+        self.psi_Ex = bd.zeros(self.shape + (3,))
+        self.psi_Ey = bd.zeros(self.shape + (3,))
+        self.psi_Ez = bd.zeros(self.shape + (3,))
+        self.psi_Hx = bd.zeros(self.shape + (3,))
+        self.psi_Hy = bd.zeros(self.shape + (3,))
+        self.psi_Hz = bd.zeros(self.shape + (3,))
+        
+        # Initialize convolution terms
+        self.phi_E = bd.zeros(self.shape + (3,))
+        self.phi_H = bd.zeros(self.shape + (3,))
 
     def update_E(self):
         """ Update electric field of the grid
@@ -412,11 +398,16 @@ class PML(Boundary):
         Note:
             this method is called *after* the electric field is updated
         """
-        self.grid.E[self.loc] += (
-            self.grid.courant_number
-            * self.grid.inverse_permittivity[self.loc]
-            * self.phi_E
-        )
+        # Get the PML region
+        Ex = self.grid.E[self.locx]
+        Ey = self.grid.E[self.locy]
+        Ez = self.grid.E[self.locz]
+        
+        # Update E field with PML correction
+        # The PML update includes the psi terms
+        self.grid.E[self.locx] = Ex - self.sigmaE[:, :, :, 0] * self.psi_Ex / (self.a + self.sigmaE[:, :, :, 0])
+        self.grid.E[self.locy] = Ey - self.sigmaE[:, :, :, 1] * self.psi_Ey / (self.a + self.sigmaE[:, :, :, 1])
+        self.grid.E[self.locz] = Ez - self.sigmaE[:, :, :, 2] * self.psi_Ez / (self.a + self.sigmaE[:, :, :, 2])
 
     def update_H(self):
         """ Update magnetic field of the grid
@@ -424,11 +415,15 @@ class PML(Boundary):
         Note:
             this method is called *after* the magnetic field is updated
         """
-        self.grid.H[self.loc] -= (
-            self.grid.courant_number
-            * self.grid.inverse_permeability[self.loc]
-            * self.phi_H
-        )
+        # Get the PML region
+        Hx = self.grid.H[self.locx]
+        Hy = self.grid.H[self.locy]
+        Hz = self.grid.H[self.locz]
+        
+        # Update H field with PML correction
+        self.grid.H[self.locx] = Hx - self.sigmaH[:, :, :, 0] * self.psi_Hx / (self.a + self.sigmaH[:, :, :, 0])
+        self.grid.H[self.locy] = Hy - self.sigmaH[:, :, :, 1] * self.psi_Hy / (self.a + self.sigmaH[:, :, :, 1])
+        self.grid.H[self.locz] = Hz - self.sigmaH[:, :, :, 2] * self.psi_Hz / (self.a + self.sigmaH[:, :, :, 2])
 
     def update_phi_E(self):
         """ Update convolution [phi_E]
@@ -436,27 +431,19 @@ class PML(Boundary):
         Note:
             this method is called *before* the electric field is updated
         """
-        self.psi_Ex *= self.bE
-        self.psi_Ey *= self.bE
-        self.psi_Ez *= self.bE
-
-        c = self.cE
-        Hx = self.grid.H[self.locx]
-        Hy = self.grid.H[self.locy]
-        Hz = self.grid.H[self.locz]
-
-        self.psi_Ex[:, 1:, :, 1] += (Hz[:, 1:, :] - Hz[:, :-1, :]) * c[:, 1:, :, 1]
-        self.psi_Ex[:, :, 1:, 2] += (Hy[:, :, 1:] - Hy[:, :, :-1]) * c[:, :, 1:, 2]
-
-        self.psi_Ey[:, :, 1:, 2] += (Hx[:, :, 1:] - Hx[:, :, :-1]) * c[:, :, 1:, 2]
-        self.psi_Ey[1:, :, :, 0] += (Hz[1:, :, :] - Hz[:-1, :, :]) * c[1:, :, :, 0]
-
-        self.psi_Ez[1:, :, :, 0] += (Hy[1:, :, :] - Hy[:-1, :, :]) * c[1:, :, :, 0]
-        self.psi_Ez[:, 1:, :, 1] += (Hx[:, 1:, :] - Hx[:, :-1, :]) * c[:, 1:, :, 1]
-
-        self.phi_E[..., 0] = self.psi_Ex[..., 1] - self.psi_Ex[..., 2]
-        self.phi_E[..., 1] = self.psi_Ey[..., 2] - self.psi_Ey[..., 0]
-        self.phi_E[..., 2] = self.psi_Ez[..., 0] - self.psi_Ez[..., 1]
+        # Update the auxiliary fields for E
+        # This is the split-field PML formulation
+        Ex = self.grid.E[self.locx]
+        Ey = self.grid.E[self.locy]
+        Ez = self.grid.E[self.locz]
+        
+        # Update psi fields
+        self.psi_Ex = self.a * self.psi_Ex + (self.a + self.sigmaE[:, :, :, 0]) * Ex
+        self.psi_Ey = self.a * self.psi_Ey + (self.a + self.sigmaE[:, :, :, 1]) * Ey
+        self.psi_Ez = self.a * self.psi_Ez + (self.a + self.sigmaE[:, :, :, 2]) * Ez
+        
+        # Update phi (convolution term)
+        self.phi_E = self.a * self.phi_E + self.sigmaE * bd.stack([Ex, Ey, Ez], axis=-1)
 
     def update_phi_H(self):
         """ Update convolution [phi_H]
@@ -464,27 +451,18 @@ class PML(Boundary):
         Note:
             this method is called *before* the magnetic field is updated
         """
-        self.psi_Hx *= self.bH
-        self.psi_Hy *= self.bH
-        self.psi_Hz *= self.bH
-
-        c = self.cH
-        Ex = self.grid.E[self.locx]
-        Ey = self.grid.E[self.locy]
-        Ez = self.grid.E[self.locz]
-
-        self.psi_Hx[:, :-1, :, 1] += (Ez[:, 1:, :] - Ez[:, :-1, :]) * c[:, :-1, :, 1]
-        self.psi_Hx[:, :, :-1, 2] += (Ey[:, :, 1:] - Ey[:, :, :-1]) * c[:, :, :-1, 2]
-
-        self.psi_Hy[:, :, :-1, 2] += (Ex[:, :, 1:] - Ex[:, :, :-1]) * c[:, :, :-1, 2]
-        self.psi_Hy[:-1, :, :, 0] += (Ez[1:, :, :] - Ez[:-1, :, :]) * c[:-1, :, :, 0]
-
-        self.psi_Hz[:-1, :, :, 0] += (Ey[1:, :, :] - Ey[:-1, :, :]) * c[:-1, :, :, 0]
-        self.psi_Hz[:, :-1, :, 1] += (Ex[:, 1:, :] - Ex[:, :-1, :]) * c[:, :-1, :, 1]
-
-        self.phi_H[..., 0] = self.psi_Hx[..., 1] - self.psi_Hx[..., 2]
-        self.phi_H[..., 1] = self.psi_Hy[..., 2] - self.psi_Hy[..., 0]
-        self.phi_H[..., 2] = self.psi_Hz[..., 0] - self.psi_Hz[..., 1]
+        # Update the auxiliary fields for H
+        Hx = self.grid.H[self.locx]
+        Hy = self.grid.H[self.locy]
+        Hz = self.grid.H[self.locz]
+        
+        # Update psi fields
+        self.psi_Hx = self.a * self.psi_Hx + (self.a + self.sigmaH[:, :, :, 0]) * Hx
+        self.psi_Hy = self.a * self.psi_Hy + (self.a + self.sigmaH[:, :, :, 1]) * Hy
+        self.psi_Hz = self.a * self.psi_Hz + (self.a + self.sigmaH[:, :, :, 2]) * Hz
+        
+        # Update phi (convolution term)
+        self.phi_H = self.a * self.phi_H + self.sigmaH * bd.stack([Hx, Hy, Hz], axis=-1)
 
 
 class _PMLXlow(PML):
