@@ -599,20 +599,6 @@ class SoftArbitraryPointSource:
 
     def update_E(self):
 
-        # It is important that this step happen between the E-field update and the
-        # H-field update.
-
-        if self.grid.time_steps_passed < self.waveform_array.shape[0]:
-            # check for off-by-one error here
-            input_voltage = self.waveform_array[self.grid.time_steps_passed]
-        else:
-            input_voltage = 0.0  # one could taper the last value off smoothly instead
-
-        if self.grid.time_steps_passed > 0:
-            current = self.current_detector.I[-1][0][0][0]
-        else:
-            current = 0.0
-
         if self.impedance > 0:
             source_resistive_voltage = self.impedance * current
             output_voltage = input_voltage + source_resistive_voltage
