@@ -554,8 +554,8 @@ class SoftArbitraryPointSource:
         self.current_detector = None
         self.waveform_array = waveform_array
         self.impedance = impedance
-        self.input_voltage = []  # voltage hard-imposed by the source
-        self.source_voltage = []  #
+        self.input_voltage = []  
+        self.source_voltage = self.input_voltage
         # "field" rather than "voltage" might be more meaningful
         # FIXME: these voltage time histories have a different dimensionality
 
