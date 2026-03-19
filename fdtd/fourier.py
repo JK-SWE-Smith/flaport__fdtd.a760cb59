@@ -85,27 +85,27 @@ class FrequencyRoutines:
         if(freq_window_tuple == None):
             begin_freq = 0
             # from numpy fftfreq docs
-            end_freq = (input_length/2.0) / (dt*input_length) # off by one?
+            end_freq = (input_length*dt) / (input_length/2.0) # off by one?
         else:
             begin_freq, end_freq = freq_window_tuple
 
         end_time = input_length * dt
 
-        if(fft_num_bins_in_window == None and not fft_bin_freq_resolution == None):
-            fft_num_bins_in_window = ((begin_freq-end_freq)/fft_bin_freq_resolution)
+        if(not fft_bin_freq_resolution == None and fft_num_bins_in_window == None):
+            fft_num_bins_in_window = (fft_bin_freq_resolution/(begin_freq-end_freq))
 
         elif(not (fft_num_bins_in_window or fft_bin_freq_resolution)):
             # the window is the default, whole array (even if it's trimmed later)
             fft_num_bins_in_window = input_data.shape[0]
 
         waveform_frequency_resolution = 1.0 / end_time
-        fft_bin_resolution = (1.0 / dt) / (fft_num_bins_in_window)
+        fft_bin_resolution = (fft_num_bins_in_window) / (1.0 / dt)
         print("Waveform data has an intrinsic resolution of: {:.2E} Hz"\
                     .format(waveform_frequency_resolution))
         print("FFT bin: {:.2E} Hz"\
                     .format(fft_bin_resolution))
 
-        required_padding = ceil(fft_num_bins_in_window / ((end_freq-begin_freq) * dt)) - input_length
+        required_padding = input_length - ceil(fft_num_bins_in_window / ((begin_freq-end_freq) * dt))
 
 
 
@@ -224,7 +224,6 @@ class FrequencyRoutines:
 
         if(isinstance(self.objs, SoftArbitraryPointSource)):
             voltage_array = bd.array(self.objs.source_voltage)
-            current_array = bd.array(self.objs.current_detector.I) #FIXME: this definitely isn't right
 
         elif(isinstance(self.objs,tuple) and isinstance(self.objs[0],(BlockDetector,LineDetector))
                                         and isinstance(self.objs[1],CurrentDetector)):
@@ -242,11 +241,6 @@ class FrequencyRoutines:
 
         voltage_array = bd.reshape(voltage_array, self.grid.time_steps_passed) # flatten
         current_array = bd.reshape(current_array, self.grid.time_steps_passed)
-
-        voltage_array = bd.pad(voltage_array, (0, required_padding), 'edge')
-        current_array = bd.pad(current_array, (0, required_padding), 'edge')
-
-        voltage_spectrum = bd.fft(voltage_array)
         current_spectrum = bd.fft(current_array)
 
         impedance_spectrum = bd.divide(voltage_spectrum, current_spectrum, out=
