@@ -227,6 +227,11 @@ class AbsorbingObject(Object):
             curl_E: the curl of electric field in the grid.
 
         """
+        dt = self.dt
+        mu = self.mu
+    
+        for i in range(len(curl_E)):
+            self.H[i] -= (dt / mu) * curl_E[i]
 
 
 class AnisotropicObject(Object):
