@@ -19,18 +19,20 @@ from .backend import backend as bd
 class Boundary:
     """ an FDTD Boundary [base class] """
 
-    def __init__(self, name: str = None):
+    def __init__(self, name: str=None):
         """ Create a boundary
 
         Args:
             name: name of the boundary
         """
-        self.grid = None  # will be registered later
         self.name = name
+        self.grid = None
+        self.x = None
+        self.y = None
+        self.z = None
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
+    def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+        ListOrSlice):
         """ Register a grid to the boundary
 
         Args:
@@ -45,36 +47,22 @@ class Boundary:
             grid[0,:,:] = Boundary(name="boundary_name")
         """
         self.grid = grid
-        self.grid.boundaries.append(self)
         self.x = self._handle_slice(x)
         self.y = self._handle_slice(y)
         self.z = self._handle_slice(z)
 
-        #Put into unique_name_check function?
-        if self.name is not None:
-            if not hasattr(grid, self.name):
-                setattr(grid, self.name, self)
-            else:
-                raise ValueError(
-                    f"The grid already has an attribute with name {self.name}"
-                )
-
     def _handle_slice(self, s: ListOrSlice) -> IntOrSlice:
+        """Handle slice input for boundary registration.
+        
+        Args:
+            s: the slice or integer to handle
+            
+        Returns:
+            The processed slice or integer
+        """
         if isinstance(s, list):
-            if len(s) > 1:
-                raise ValueError(
-                    "Use slices or single numbers to index the grid for a boundary"
-                )
-            return s[0]
-        if isinstance(s, slice):
-            if (
-                s.start is not None
-                and s.stop is not None
-                and (s.start == s.stop or abs(s.start - s.stop) == 1)
-            ):
-                return s.start
-            return s
-        raise ValueError("Invalid grid indexing used for boundary")
+            raise ValueError("Invalid grid indexing used for boundary")
+        return s
 
     def update_phi_E(self):
         """ Update convolution [phi_E]
@@ -82,6 +70,7 @@ class Boundary:
         Note:
             this method is called *before* the electric field is updated
         """
+        pass
 
     def update_phi_H(self):
         """ Update convolution [phi_H]
@@ -89,6 +78,7 @@ class Boundary:
         Note:
             this method is called *before* the magnetic field is updated
         """
+        pass
 
     def update_E(self):
         """ Update electric field of the grid
@@ -96,6 +86,7 @@ class Boundary:
         Note:
             this method is called *after* the grid fields are updated
         """
+        pass
 
     def update_H(self):
         """ Update magnetic field of the grid
@@ -103,40 +94,17 @@ class Boundary:
         Note:
             this method is called *after* the grid fields are updated
         """
-    def promote_dtypes_to_complex(self):
-        self.phi_E = bd.complex(self.phi_E)
-        self.phi_H = bd.complex(self.phi_H)
+        pass
 
-        self.psi_Ex = bd.complex(self.psi_Ex)
-        self.psi_Ey = bd.complex(self.psi_Ey)
-        self.psi_Ez = bd.complex(self.psi_Ez)
-        
-        self.psi_Hx = bd.complex(self.psi_Hx)
-        self.psi_Hy = bd.complex(self.psi_Hy)
-        self.psi_Hz = bd.complex(self.psi_Hz)
+    def promote_dtypes_to_complex(self):
+        """Promote data types to complex if needed."""
+        pass
 
     def __repr__(self):
-        return f"PML(name={repr(self.name)})"
+        return f"Boundary(name={self.name!r})"
 
     def __str__(self):
-        s = "    " + repr(self) + "\n"
-
-        def _handle_slice(s):
-            return (
-                str(s)
-                .replace("slice(", "")
-                .replace(")", "")
-                .replace(", ", ":")
-                .replace("None", "")
-            )
-
-        x = _handle_slice(self.x)
-        y = _handle_slice(self.y)
-        z = _handle_slice(self.z)
-        s += f"        @ x={x}, y={y}, z={z}".replace(":,", ",")
-        if s[-1] == ":":
-            s = s[:-1]
-        return s + "\n"
+        return f"Boundary '{self.name}'"
 
 
 ## Periodic Boundaries
@@ -551,7 +519,7 @@ class _PMLYlow(PML):
         self.sigmaE[:, :, :, 1] = sigma[None, :, None]
 
     def _set_sigmaH(self):
-        sigma = self._sigma(bd.arange(self.thickness - 1.0, 0, -1.0))
+        sigma = self._sigma(bd.arange(self.thickness - 0.5, 0, -1.0))
         self.sigmaH = bd.zeros((self.grid.Nx, self.thickness, self.grid.Nz, 3))
         self.sigmaH[:, :-1, :, 1] = sigma[None, :, None]
 
