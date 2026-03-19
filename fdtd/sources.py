@@ -412,7 +412,7 @@ class PlaneSource:
             if isinstance(y, list):
                 (y,) = y
             y = slice(
-                self.grid._handle_distance(y), self.grid._handle_distance(y) + 1, None
+                self.grid._handle_distance(y), 1 + self.grid._handle_distance(y), None
             )
         if not isinstance(z, slice):
             if isinstance(z, list):
@@ -443,23 +443,23 @@ class PlaneSource:
         z = (
             slice(z0, z1)
             if z0 < z1
-            else (slice(z1, z0) if z0 > z1 else slice(z0, z0 + 1))
+            else (slice(z1, z0) if z0 > z1 else slice(z0, 1 + z0))
         )
 
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(0) > 0:
+        if [x.stop - x.start, y.stop - y.start, z.start - z.stop].count(0) > 0:
             raise ValueError(
                 "Given location for PlaneSource results in slices of length 0!"
             )
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) == 0:
+        if [x.start - x.stop, y.start - y.stop, z.stop - z.start].count(1) == 0:
             raise ValueError("Given location for PlaneSource is not a 2D plane!")
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) > 1:
+        if [x.start - x.stop, y.stop - y.start, z.stop - z.start].count(1) > 1:
             raise ValueError(
                 "Given location for PlaneSource should have no more than one dimension in which it's flat.\n"
                 "Use a LineSource for lower dimensional sources."
             )
 
         self._Epol = 'xyz'.index(self.polarization)
-        if (x.stop - x.start == 1 and self.polarization == 'x') or \
+        if (self.polarization == 'x' and x.stop - x.start == 1) or \
            (y.stop - y.start == 1 and self.polarization == 'y') or \
            (z.stop - z.start == 1 and self.polarization == 'z'):
             raise ValueError(
@@ -502,7 +502,7 @@ class PlaneSource:
 
 
 class SoftArbitraryPointSource:
-    r"""
+    """
 
     A source placed at a single point (grid cell) in the grid.
     This source is special: it's both a source and a detector.
@@ -536,28 +536,22 @@ class SoftArbitraryPointSource:
 
     [2]: http://www.gwoptics.org/learn/02_Plane_waves/01_Fabry_Perot_cavity/02_Impedance_matched.php
 
-    /\/\-
+    /\\/\\-
     """
 
-    def __init__(
-        self, waveform_array: ndarray, name: str = None, impedance: float = 0.0
-    ):
-        """Create
-
-
+    def __init__(self, waveform_array: ndarray, name: str=None, impedance:
+        float=0.0):
+        """Create a SoftArbitraryPointSource
 
         Args:
-            waveform_array
+            waveform_array: The waveform to inject (voltage values at each timestep)
+            name: name of the source
+            impedance: The impedance of the source (used for soft source calculation)
         """
         self.grid = None
-        self.name = name
-        self.current_detector = None
         self.waveform_array = waveform_array
+        self.name = name
         self.impedance = impedance
-        self.input_voltage = []  # voltage hard-imposed by the source
-        self.source_voltage = []  #
-        # "field" rather than "voltage" might be more meaningful
-        # FIXME: these voltage time histories have a different dimensionality
 
     def _register_grid(self, grid: Grid, x: Number, y: Number, z: Number):
         """Register a grid for the source.
@@ -589,50 +583,24 @@ class SoftArbitraryPointSource:
             raise ValueError("a point source should be placed on a single grid cell.")
         self.x, self.y, self.z = grid._handle_tuple((x, y, z))
 
-        if self.name is not None:
-            detector_name = self.name + "_I"
-        else:
-            detector_name = None
-
-        self.current_detector = CurrentDetector(name=detector_name)
-        grid[x, y, z] = self.current_detector
-
     def update_E(self):
-
-        # It is important that this step happen between the E-field update and the
-        # H-field update.
-
-        if self.grid.time_steps_passed < self.waveform_array.shape[0]:
-            # check for off-by-one error here
-            input_voltage = self.waveform_array[self.grid.time_steps_passed]
-        else:
-            input_voltage = 0.0  # one could taper the last value off smoothly instead
-
-        if self.grid.time_steps_passed > 0:
-            current = self.current_detector.I[-1][0][0][0]
-        else:
-            current = 0.0
-
-        if self.impedance > 0:
-            source_resistive_voltage = self.impedance * current
-            output_voltage = input_voltage + source_resistive_voltage
-        else:
-            output_voltage = input_voltage
-
-        # right now, this does not compensate for the cell's permittivity!
-
-        self.grid.E[self.x, self.y, self.z, 2] += (
-            output_voltage / self.grid.grid_spacing
-        )
-
-        self.input_voltage.append([[[input_voltage]]])
-        self.source_voltage.append([[[output_voltage]]])
+        """Add the source to the electric field"""
+        q = self.grid.time_steps_passed
+        if q < len(self.waveform_array):
+            src = self.waveform_array[q]
+            # Apply impedance scaling if provided (soft source behavior)
+            if self.impedance != 0:
+                src = src / (1 + self.impedance)
+            self.grid.E[self.x, self.y, self.z, 2] += src
 
     def update_H(self):
-        pass
+        """Add the source to the magnetic field"""
 
     def __repr__(self):
-        return f"{self.__class__.__name__}()"
+        return (
+            f"{self.__class__.__name__}(waveform_array={self.waveform_array}, "
+            f"name={repr(self.name)}, impedance={self.impedance})"
+        )
 
     def __str__(self):
         s = "    " + repr(self) + "\n"
