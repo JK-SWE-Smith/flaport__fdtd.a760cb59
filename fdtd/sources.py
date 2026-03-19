@@ -587,10 +587,9 @@ class SoftArbitraryPointSource:
             (x,), (y,), (z,) = x, y, z
         except (TypeError, ValueError):
             raise ValueError("a point source should be placed on a single grid cell.")
-        self.x, self.y, self.z = grid._handle_tuple((x, y, z))
 
         if self.name is not None:
-            detector_name = self.name + "_I"
+            pass
         else:
             detector_name = None
 
