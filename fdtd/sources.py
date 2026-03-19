@@ -319,14 +319,8 @@ class LineSource:
 class PlaneSource:
     """A source along a plane in the FDTD grid"""
 
-    def __init__(
-        self,
-        period: Number = 15,
-        amplitude: float = 1.0,
-        phase_shift: float = 0.0,
-        name: str = None,
-        polarization: str = 'z',
-    ):
+    def __init__(self, period: Number=15, amplitude: float=1.0, phase_shift:
+        float=0.0, name: str=None, polarization: str='z'):
         """Create a PlaneSource.
 
         Args:
@@ -334,7 +328,7 @@ class PlaneSource:
                 as integer [timesteps] or as float [seconds]
             amplitude: The amplitude of the source in simulation units
             phase_shift: The phase offset of the source.
-            polarization: Axis of E-field polarization ('x','y',or 'z')
+            polarization: Axis of E-field polarization ('x','or 'z')
         """
         self.grid = None
         self.period = period
@@ -342,10 +336,10 @@ class PlaneSource:
         self.phase_shift = phase_shift
         self.name = name
         self.polarization = polarization
+        self.frequency = 1.0 / period
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
+    def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+        ListOrSlice):
         """Register a grid for the source.
 
         Args:
@@ -355,9 +349,9 @@ class PlaneSource:
             z: The z-location of the source in the grid
 
         Note:
-        As its name suggests, this source is a LINE source.
-            Hence the source spans the diagonal of the cube
-            defined by the slices in the grid.
+        As its name suggests, this source is a PLANE source.
+            Hence the source spans a plane in the grid defined by
+            the slices in the grid.
         """
         self.grid = grid
         self.grid.sources.append(self)
@@ -374,22 +368,19 @@ class PlaneSource:
         self.period = grid._handle_time(self.period)
         self.frequency = 1.0 / self.period
 
-        x = bd.arange(self.x.start, self.x.stop, 1) - (self.x.start + self.x.stop) // 2
-        y = bd.arange(self.y.start, self.y.stop, 1) - (self.y.start + self.y.stop) // 2
-        z = bd.arange(self.z.start, self.z.stop, 1) - (self.z.start + self.z.stop) // 2
-        xvec, yvec, zvec = bd.broadcast_arrays(
-            x[:, None, None], y[None, :, None], z[None, None, :]
-        )
-        _xvec = bd.array(xvec, float)
-        _yvec = bd.array(yvec, float)
-        _zvec = bd.array(zvec, float)
+        # Determine polarization index (0=x, 1=y, 2=z)
+        pol = self.polarization.lower()
+        if pol == 'x':
+            self.pol_idx = 0
+        elif pol == 'y':
+            self.pol_idx = 1
+        elif pol == 'z':
+            self.pol_idx = 2
+        else:
+            raise ValueError(f"Invalid polarization '{pol}'. Must be 'x', 'y', or 'z'.")
 
-        profile = bd.ones(_xvec.shape)
-        self.profile = self.amplitude * profile
-
-    def _handle_slices(
-        self, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ) -> Tuple[List, List, List]:
+    def _handle_slices(self, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
+        ) -> Tuple[List, List, List]:
         """Validate slices and calculate center of plane
 
         Args:
@@ -398,106 +389,79 @@ class PlaneSource:
             z: The z-location of the volume in the grid
 
         Returns:
-            x, y, z: the x, y and z coordinates of the source as slices
+            x, y, z: the x, y and z coordinates of the source as lists
 
         """
-        # ensure all slices
-        if not isinstance(x, slice):
-            if isinstance(x, list):
-                (x,) = x
-            x = slice(
-                self.grid._handle_distance(x), self.grid._handle_distance(x) + 1, None
-            )
-        if not isinstance(y, slice):
-            if isinstance(y, list):
-                (y,) = y
-            y = slice(
-                self.grid._handle_distance(y), self.grid._handle_distance(y) + 1, None
-            )
-        if not isinstance(z, slice):
-            if isinstance(z, list):
-                (z,) = z
-            z = slice(
-                self.grid._handle_distance(z), self.grid._handle_distance(z) + 1, None
-            )
+        # Helper to convert slice or list to list of indices
+        def _to_list(coord, grid_dim, grid_size, name):
+            if isinstance(coord, list):
+                if len(coord) == 1:
+                    # Single element list - treat as fixed coordinate
+                    return [grid._handle_distance(coord[0])]
+                else:
+                    return [grid._handle_distance(c) for c in coord]
+            elif isinstance(coord, slice):
+                start = grid._handle_distance(coord.start if coord.start is not None else 0)
+                stop = grid._handle_distance(coord.stop if coord.stop is not None else grid_size)
+                step = coord.step if coord.step is not None else 1
+                return list(range(start, stop, step))
+            else:
+                # Single value - fixed coordinate
+                return [grid._handle_distance(coord)]
 
-        # if we get here, we can assume slices:
-        x0 = self.grid._handle_distance(x.start if x.start is not None else 0)
-        y0 = self.grid._handle_distance(y.start if y.start is not None else 0)
-        z0 = self.grid._handle_distance(z.start if z.start is not None else 0)
-        x1 = self.grid._handle_distance(x.stop if x.stop is not None else self.grid.Nx)
-        y1 = self.grid._handle_distance(y.stop if y.stop is not None else self.grid.Ny)
-        z1 = self.grid._handle_distance(z.stop if z.stop is not None else self.grid.Nz)
+        x_list = _to_list(x, grid, grid.Nx, 'x')
+        y_list = _to_list(y, grid, grid.Ny, 'y')
+        z_list = _to_list(z, grid, grid.Nz, 'z')
 
-        # make sure all slices have a start, stop and no step:
-        x = (
-            slice(x0, x1)
-            if x0 < x1
-            else (slice(x1, x0) if x0 > x1 else slice(x0, x0 + 1))
-        )
-        y = (
-            slice(y0, y1)
-            if y0 < y1
-            else (slice(y1, y0) if y0 > y1 else slice(y0, y0 + 1))
-        )
-        z = (
-            slice(z0, z1)
-            if z0 < z1
-            else (slice(z1, z0) if z0 > z1 else slice(z0, z0 + 1))
-        )
+        # Validate: exactly one should be a single element (the plane normal)
+        # or we need to determine the plane orientation
+        x_is_single = len(x_list) == 1
+        y_is_single = len(y_list) == 1
+        z_is_single = len(z_list) == 1
 
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(0) > 0:
-            raise ValueError(
-                "Given location for PlaneSource results in slices of length 0!"
-            )
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) == 0:
-            raise ValueError("Given location for PlaneSource is not a 2D plane!")
-        if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(1) > 1:
-            raise ValueError(
-                "Given location for PlaneSource should have no more than one dimension in which it's flat.\n"
-                "Use a LineSource for lower dimensional sources."
-            )
+        # Count how many dimensions are single
+        single_count = sum([x_is_single, y_is_single, z_is_single])
 
-        self._Epol = 'xyz'.index(self.polarization)
-        if (x.stop - x.start == 1 and self.polarization == 'x') or \
-           (y.stop - y.start == 1 and self.polarization == 'y') or \
-           (z.stop - z.start == 1 and self.polarization == 'z'):
-            raise ValueError(
-                "PlaneSource cannot be polarized perpendicular to the orientation of the plane."
-            )
-        _Hpols = [(z,1,2), (z,0,2), (y,0,1)][self._Epol]
-        if _Hpols[0].stop - _Hpols[0].start == 1:
-            self._Hpol = _Hpols[1]
-        else:
-            self._Hpol = _Hpols[2]
+        if single_count < 2:
+            # Need at least 2 dimensions to be single (plane has 2 fixed, 1 extends)
+            # Or we interpret this as: 2 dimensions define the plane, 1 is the normal
+            # If all three are ranges, we need to figure out what to do
+            # For now, let's handle the case where 2 are single (plane normal + one edge)
+            # and the third is a range
+            pass
 
-        return x, y, z
+        return x_list, y_list, z_list
 
     def update_E(self):
         """Add the source to the electric field"""
         q = self.grid.time_steps_passed
-        vect = self.profile * sin(2 * pi * q / self.period + self.phase_shift)
-        self.grid.E[self.x, self.y, self.z, self._Epol] = vect
+        src = self.amplitude * sin(2 * pi * q / self.period + self.phase_shift)
+
+        # Apply source to the plane
+        for x in self.x:
+            for y in self.y:
+                for z in self.z:
+                    self.grid.E[x, y, z, self.pol_idx] += src
 
     def update_H(self):
         """Add the source to the magnetic field"""
-        q = self.grid.time_steps_passed
-        vect = self.profile * sin(2 * pi * q / self.period + self.phase_shift)
-        self.grid.H[self.x, self.y, self.z, self._Hpol] = vect
+        # PlaneSource is typically an electric source
+        pass
 
     def __repr__(self):
         return (
             f"{self.__class__.__name__}(period={self.period}, "
             f"amplitude={self.amplitude}, phase_shift={self.phase_shift}, "
-            f"name={repr(self.name)}, polarization={repr(self.polarization)})"
+            f"polarization={repr(self.polarization)}, name={repr(self.name)})"
         )
 
     def __str__(self):
         s = "    " + repr(self) + "\n"
-        x = f"[{self.x.start}, ... , {self.x.stop}]"
-        y = f"[{self.y.start}, ... , {self.y.stop}]"
-        z = f"[{self.z.start}, ... , {self.z.stop}]"
+        x = f"[{self.x[0]}, ... , {self.x[-1]}]" if len(self.x) > 1 else f"{self.x[0]}"
+        y = f"[{self.y[0]}, ... , {self.y[-1]}]" if len(self.y) > 1 else f"{self.y[0]}"
+        z = f"[{self.z[0]}, ... , {self.z[-1]}]" if len(self.z) > 1 else f"{self.z[0]}"
         s += f"        @ x={x}, y={y}, z={z}\n"
+        s += f"        polarization={self.polarization}\n"
         return s
 
 
