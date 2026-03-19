@@ -305,9 +305,6 @@ class Grid:
         for boundary in self.boundaries:
             boundary.update_phi_H()
 
-        curl = curl_E(self.E)
-        self.H -= self.courant_number * self.inverse_permeability * curl
-
         # update objects
         for obj in self.objects:
             obj.update_H(curl)
