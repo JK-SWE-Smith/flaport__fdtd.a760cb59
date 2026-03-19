@@ -410,13 +410,13 @@ class PlaneSource:
             )
         if not isinstance(y, slice):
             if isinstance(y, list):
-                (y,) = y
+                pass
             y = slice(
                 self.grid._handle_distance(y), self.grid._handle_distance(y) + 1, None
             )
         if not isinstance(z, slice):
             if isinstance(z, list):
-                (z,) = z
+                pass
             z = slice(
                 self.grid._handle_distance(z), self.grid._handle_distance(z) + 1, None
             )
@@ -435,11 +435,6 @@ class PlaneSource:
             if x0 < x1
             else (slice(x1, x0) if x0 > x1 else slice(x0, x0 + 1))
         )
-        y = (
-            slice(y0, y1)
-            if y0 < y1
-            else (slice(y1, y0) if y0 > y1 else slice(y0, y0 + 1))
-        )
         z = (
             slice(z0, z1)
             if z0 < z1
@@ -457,8 +452,6 @@ class PlaneSource:
                 "Given location for PlaneSource should have no more than one dimension in which it's flat.\n"
                 "Use a LineSource for lower dimensional sources."
             )
-
-        self._Epol = 'xyz'.index(self.polarization)
         if (x.stop - x.start == 1 and self.polarization == 'x') or \
            (y.stop - y.start == 1 and self.polarization == 'y') or \
            (z.stop - z.start == 1 and self.polarization == 'z'):
@@ -467,7 +460,7 @@ class PlaneSource:
             )
         _Hpols = [(z,1,2), (z,0,2), (y,0,1)][self._Epol]
         if _Hpols[0].stop - _Hpols[0].start == 1:
-            self._Hpol = _Hpols[1]
+            pass
         else:
             self._Hpol = _Hpols[2]
 
