@@ -26,7 +26,7 @@ from .backend import backend as bd
 from . import constants as const
 
 ## Functions
-def curl_E(E: Tensorlike) -> Tensorlike:
+def curl_E(E: Tensorlike) ->Tensorlike:
     """Transforms an E-type field into an H-type field by performing a curl
     operation
 
@@ -37,16 +37,16 @@ def curl_E(E: Tensorlike) -> Tensorlike:
     Returns:
         The curl of E (H-type field located on the faces of the grid [half-integer grid points])
     """
-    curl = bd.zeros(E.shape,dtype=E.dtype)
+    curl = bd.zeros(E.shape, dtype=E.dtype)
 
-    curl[:, :-1, :, 0] += E[:, 1:, :, 2] - E[:, :-1, :, 2]
-    curl[:, :, :-1, 0] -= E[:, :, 1:, 1] - E[:, :, :-1, 1]
+    curl[:, 1:, :, 0] += E[:, 1:, :, 2] - E[:, :-1, :, 2]
+    curl[:, :, 1:, 0] -= E[:, :, 1:, 1] - E[:, :, :-1, 1]
 
-    curl[:, :, :-1, 1] += E[:, :, 1:, 0] - E[:, :, :-1, 0]
-    curl[:-1, :, :, 1] -= E[1:, :, :, 2] - E[:-1, :, :, 2]
+    curl[:, :, 1:, 1] += E[:, :, 1:, 0] - E[:, :, :-1, 0]
+    curl[1:, :, :, 1] -= E[1:, :, :, 2] - E[:-1, :, :, 2]
 
-    curl[:-1, :, :, 2] += E[1:, :, :, 1] - E[:-1, :, :, 1]
-    curl[:, :-1, :, 2] -= E[:, 1:, :, 0] - E[:, :-1, :, 0]
+    curl[1:, :, :, 2] += E[1:, :, :, 1] - E[:-1, :, :, 1]
+    curl[:, 1:, :, 2] -= E[:, 1:, :, 0] - E[:, :-1, :, 0]
 
     return curl
 
