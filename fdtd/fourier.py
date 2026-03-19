@@ -63,25 +63,6 @@ class FrequencyRoutines:
         - FFT bin resolution (optional) Hz.
         '''
 
-        # This seems like magic - how could this be?
-
-        # the key is that indeed no extra information is being added;
-        # sinc interplolation
-
-        # https://dsp.stackexchange.com/questions/31783/mathematical-justification-for-zero-padding
-        # https://dsp.stackexchange.com/questions/741/why-should-i-zero-pad-a-signal-before-taking-the-fourier-transform
-        # https://dsp.stackexchange.com/questions/24410/zero-padding-of-fft/24426#24426
-
-        # Paraphrasing from the great explanation from
-        # https://www.bitweenie.com/listings/fft-zero-padding/
-        # there are two different frequency resolutions at play.
-        # The first one, a physical resolution,
-
-        # there are other ways to get a higher bin resolution without explicitly padding, too
-
-
-        input_length = input_data.shape[0]
-
         if(freq_window_tuple == None):
             begin_freq = 0
             # from numpy fftfreq docs
@@ -89,10 +70,8 @@ class FrequencyRoutines:
         else:
             begin_freq, end_freq = freq_window_tuple
 
-        end_time = input_length * dt
-
         if(fft_num_bins_in_window == None and not fft_bin_freq_resolution == None):
-            fft_num_bins_in_window = ((begin_freq-end_freq)/fft_bin_freq_resolution)
+            pass
 
         elif(not (fft_num_bins_in_window or fft_bin_freq_resolution)):
             # the window is the default, whole array (even if it's trimmed later)
@@ -104,8 +83,6 @@ class FrequencyRoutines:
                     .format(waveform_frequency_resolution))
         print("FFT bin: {:.2E} Hz"\
                     .format(fft_bin_resolution))
-
-        required_padding = ceil(fft_num_bins_in_window / ((end_freq-begin_freq) * dt)) - input_length
 
 
 
