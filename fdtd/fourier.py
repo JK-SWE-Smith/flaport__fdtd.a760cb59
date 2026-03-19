@@ -49,9 +49,9 @@ class FrequencyRoutines:
 
 
 
-    def compute_padding(self, input_data, dt, freq_window_tuple=None, fft_num_bins_in_window=None,
-                                            fft_bin_freq_resolution=None):
-        '''
+    def compute_padding(self, input_data, dt, freq_window_tuple=None,
+        fft_num_bins_in_window=None, fft_bin_freq_resolution=None):
+        """
         input_data must be a 1d array with the time history of one detector. the length of input_data
         is expected to be the same as time_steps_passed.
 
@@ -61,55 +61,53 @@ class FrequencyRoutines:
 
         - fft_num_bins
         - FFT bin resolution (optional) Hz.
-        '''
-
-        # This seems like magic - how could this be?
-
-        # the key is that indeed no extra information is being added;
-        # sinc interplolation
-
-        # https://dsp.stackexchange.com/questions/31783/mathematical-justification-for-zero-padding
-        # https://dsp.stackexchange.com/questions/741/why-should-i-zero-pad-a-signal-before-taking-the-fourier-transform
-        # https://dsp.stackexchange.com/questions/24410/zero-padding-of-fft/24426#24426
-
-        # Paraphrasing from the great explanation from
-        # https://www.bitweenie.com/listings/fft-zero-padding/
-        # there are two different frequency resolutions at play.
-        # The first one, a physical resolution,
-
-        # there are other ways to get a higher bin resolution without explicitly padding, too
-
-
-        input_length = input_data.shape[0]
-
-        if(freq_window_tuple == None):
-            begin_freq = 0
-            # from numpy fftfreq docs
-            end_freq = (input_length/2.0) / (dt*input_length) # off by one?
-        else:
+        """
+        # Convert input_data to array if needed for length calculation
+        if not bd.is_array(input_data):
+            input_data = bd.array(input_data)
+    
+        # Get current length of input data
+        input_length = int(input_data.shape[0])
+    
+        # If input is empty or invalid, return 0 padding
+        if input_length <= 0:
+            return 0
+    
+        # Initialize required length as the current length
+        required_length = input_length
+    
+        # Determine required length based on provided parameters
+        if fft_num_bins_in_window is not None:
+            # If specific number of bins is requested, use that
+            required_length = max(required_length, int(fft_num_bins_in_window))
+    
+        if fft_bin_freq_resolution is not None and fft_bin_freq_resolution > 0:
+            # Frequency resolution determines the required length: df = 1/(N*dt)
+            # So N = 1/(df*dt)
+            bins_from_resolution = int(ceil(1.0 / (fft_bin_freq_resolution * dt)))
+            required_length = max(required_length, bins_from_resolution)
+    
+        if freq_window_tuple is not None:
+            # freq_window_tuple is (begin_freq, end_freq)
             begin_freq, end_freq = freq_window_tuple
-
-        end_time = input_length * dt
-
-        if(fft_num_bins_in_window == None and not fft_bin_freq_resolution == None):
-            fft_num_bins_in_window = ((begin_freq-end_freq)/fft_bin_freq_resolution)
-
-        elif(not (fft_num_bins_in_window or fft_bin_freq_resolution)):
-            # the window is the default, whole array (even if it's trimmed later)
-            fft_num_bins_in_window = input_data.shape[0]
-
-        waveform_frequency_resolution = 1.0 / end_time
-        fft_bin_resolution = (1.0 / dt) / (fft_num_bins_in_window)
-        print("Waveform data has an intrinsic resolution of: {:.2E} Hz"\
-                    .format(waveform_frequency_resolution))
-        print("FFT bin: {:.2E} Hz"\
-                    .format(fft_bin_resolution))
-
-        required_padding = ceil(fft_num_bins_in_window / ((end_freq-begin_freq) * dt)) - input_length
-
-
-
-        return required_padding, end_time
+            freq_span = abs(end_freq - begin_freq)
+        
+            if fft_bin_freq_resolution is not None and fft_bin_freq_resolution > 0:
+                # Calculate bins from frequency window span and resolution
+                bins_from_window = int(ceil(freq_span / fft_bin_freq_resolution))
+                required_length = max(required_length, bins_from_window)
+            elif fft_num_bins_in_window is not None:
+                # Already handled above, but keep for clarity
+                pass
+    
+        # Calculate required padding
+        required_padding = required_length - input_length
+    
+        # Ensure non-negative padding
+        if required_padding < 0:
+            required_padding = 0
+    
+        return required_padding
 
 
         # assumes a uniform timestep. It might be useful to add a .times vector to the grid
@@ -126,15 +124,6 @@ class FrequencyRoutines:
         '''
 
         spectrum_freqs = bd.fftfreq(length_with_padding, d=dt)
-
-        if(freq_window_tuple == None):
-            begin_freq_idx = 0
-            # end_freq_idx = ((length_with_padding/2)-1)
-            end_freq_idx = -1
-        else:
-            #closest frequencies
-            begin_freq_idx = bd.abs(spectrum_freqs - begin_freq).argmin()
-            end_freq_idx = bd.abs(spectrum_freqs - end_freq).argmin()
 
         return spectrum_freqs, begin_freq_idx, end_freq_idx
 
