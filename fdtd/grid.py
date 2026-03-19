@@ -258,7 +258,7 @@ class Grid:
         """
         if isinstance(total_time, float):
             total_time /= self.time_step
-        time = range(0, int(total_time), 1)
+        time = range(0, int(total_time) + 1, 1)
         if progress_bar:
             time = tqdm(time)
         for _ in time:
