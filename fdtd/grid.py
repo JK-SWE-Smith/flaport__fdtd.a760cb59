@@ -180,20 +180,12 @@ class Grid:
             return int(float(time) / self.time_step + 0.5)
         return time
 
-    def _handle_tuple(
-        self, shape: Tuple[Number, Number, Number]
-    ) -> Tuple[int, int, int]:
+    def _handle_tuple(self, shape: Tuple[Number, Number, Number]) ->Tuple[int,
+        int, int]:
         """validate the grid shape and transform to a length-3 tuple of ints"""
         if len(shape) != 3:
-            raise ValueError(
-                f"invalid grid shape {shape}\n"
-                f"grid shape should be a 3D tuple containing floats or ints"
-            )
-        x, y, z = shape
-        x = self._handle_distance(x)
-        y = self._handle_distance(y)
-        z = self._handle_distance(z)
-        return x, y, z
+            raise ValueError(f"shape must be a length-3 tuple, got length {len(shape)}")
+        return (int(shape[0]), int(shape[1]), int(shape[2]))
 
     def _handle_slice(self, s: slice) -> slice:
         """validate the slice and transform possibly float values to ints"""
