@@ -224,7 +224,6 @@ class FrequencyRoutines:
 
         if(isinstance(self.objs, SoftArbitraryPointSource)):
             voltage_array = bd.array(self.objs.source_voltage)
-            current_array = bd.array(self.objs.current_detector.I) #FIXME: this definitely isn't right
 
         elif(isinstance(self.objs,tuple) and isinstance(self.objs[0],(BlockDetector,LineDetector))
                                         and isinstance(self.objs[1],CurrentDetector)):
@@ -242,11 +241,6 @@ class FrequencyRoutines:
 
         voltage_array = bd.reshape(voltage_array, self.grid.time_steps_passed) # flatten
         current_array = bd.reshape(current_array, self.grid.time_steps_passed)
-
-        voltage_array = bd.pad(voltage_array, (0, required_padding), 'edge')
-        current_array = bd.pad(current_array, (0, required_padding), 'edge')
-
-        voltage_spectrum = bd.fft(voltage_array)
         current_spectrum = bd.fft(current_array)
 
         impedance_spectrum = bd.divide(voltage_spectrum, current_spectrum, out=
