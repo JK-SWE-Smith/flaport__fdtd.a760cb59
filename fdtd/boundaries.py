@@ -292,70 +292,63 @@ class PML(Boundary):
         """ create a cubicly increasing profile for the conductivity """
         return 40 * vect ** 3 / (self.thickness + 1) ** 4
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
-
+    def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+        ListOrSlice):
+        """TODO: Implement this function"""
+        # First call the parent's _register_grid to do basic setup
         super()._register_grid(grid=grid, x=x, y=y, z=z)
-
-        if (
-            (self.x.start is None or self.x.start == 0)
-            and (self.x.stop is not None)
-            and (self.x.stop > 0)
-        ):
-            self.__class__ = _PMLXlow
-            if hasattr(grid, "_xlow_boundary"):
-                raise AttributeError("grid already has an xlow boundary!")
-            setattr(grid, "_xlow_boundary", self)
-            self._calculate_parameters(thickness=self.x.stop)
-        elif (
-            (self.x.start is not None) and (self.x.stop is None) and (self.x.start < 0)
-        ):
-            self.__class__ = _PMLXhigh
-            if hasattr(grid, "_xhigh_boundary"):
-                raise AttributeError("grid already has an xhigh boundary!")
-            setattr(grid, "_xhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.x.start)
-        elif (
-            (self.y.start is None or self.y.start == 0)
-            and (self.y.stop is not None)
-            and (self.y.stop > 0)
-        ):
-            self.__class__ = _PMLYlow
-            if hasattr(grid, "_ylow_boundary"):
-                raise AttributeError("grid already has an ylow boundary!")
-            setattr(grid, "_ylow_boundary", self)
-            self._calculate_parameters(thickness=self.y.stop)
-        elif (
-            (self.y.start is not None) and (self.y.stop is None) and (self.y.start < 0)
-        ):
-            self.__class__ = _PMLYhigh
-            if hasattr(grid, "_yhigh_boundary"):
-                raise AttributeError("grid already has an yhigh boundary!")
-            setattr(grid, "_yhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.y.start)
-        elif (
-            (self.z.start is None or self.z.start == 0)
-            and (self.z.stop is not None)
-            and (self.z.stop > 0)
-        ):
-            self.__class__ = _PMLZlow
-            if hasattr(grid, "_zlow_boundary"):
-                raise AttributeError("grid already has an zlow boundary!")
-            setattr(grid, "_zlow_boundary", self)
-            self._calculate_parameters(thickness=self.z.stop)
-        elif (
-            (self.z.start is not None) and (self.z.stop is None) and (self.z.start < 0)
-        ):
-            self.__class__ = _PMLZhigh
-            if hasattr(grid, "_zhigh_boundary"):
-                raise AttributeError("grid already has an zhigh boundary!")
-            setattr(grid, "_zhigh_boundary", self)
-            self._calculate_parameters(thickness=-self.z.start)
+    
+        # Now determine which PML subclass to use based on the slice
+        # Check x direction
+        if isinstance(self.x, slice) and self.x != slice(None):
+            if (self.x.start is None or self.x.start == 0) and self.x.stop is not None:
+                # Low boundary PML
+                self.__class__ = _PMLXlow
+                self.thickness = self.x.stop
+            elif self.x.start is not None and self.x.start < 0 and self.x.stop is None:
+                # High boundary PML
+                self.__class__ = _PMLXhigh
+                self.thickness = -self.x.start
+            else:
+                raise ValueError(
+                    "PML must be placed at the boundary of the grid. "
+                    "Use slice(None, thickness) or slice(0, thickness) for low boundary, "
+                    "or slice(-thickness, None) for high boundary."
+                )
+        # Check y direction
+        elif isinstance(self.y, slice) and self.y != slice(None):
+            if (self.y.start is None or self.y.start == 0) and self.y.stop is not None:
+                # Low boundary PML
+                self.__class__ = _PMLYlow
+                self.thickness = self.y.stop
+            elif self.y.start is not None and self.y.start < 0 and self.y.stop is None:
+                # High boundary PML
+                self.__class__ = _PMLYhigh
+                self.thickness = -self.y.start
+            else:
+                raise ValueError(
+                    "PML must be placed at the boundary of the grid. "
+                    "Use slice(None, thickness) or slice(0, thickness) for low boundary, "
+                    "or slice(-thickness, None) for high boundary."
+                )
+        # Check z direction
+        elif isinstance(self.z, slice) and self.z != slice(None):
+            if (self.z.start is None or self.z.start == 0) and self.z.stop is not None:
+                # Low boundary PML
+                self.__class__ = _PMLZlow
+                self.thickness = self.z.stop
+            elif self.z.start is not None and self.z.start < 0 and self.z.stop is None:
+                # High boundary PML
+                self.__class__ = _PMLZhigh
+                self.thickness = -self.z.start
+            else:
+                raise ValueError(
+                    "PML must be placed at the boundary of the grid. "
+                    "Use slice(None, thickness) or slice(0, thickness) for low boundary, "
+                    "or slice(-thickness, None) for high boundary."
+                )
         else:
-            raise IndexError(
-                "not a valid slice for a PML. Make sure the slice is at the border of the PML"
-            )
+            raise ValueError("PML must be placed at a grid boundary")
 
     def _handle_slice(self, s: ListOrSlice) -> slice:
         if isinstance(s, list):
