@@ -198,15 +198,19 @@ class Grid:
     def _handle_slice(self, s: slice) -> slice:
         """validate the slice and transform possibly float values to ints"""
         start = (
-            s.start
+            self._handle_distance(s.start)
             if not isinstance(s.start, float)
-            else self._handle_distance(s.start)
+            else s.start
         )
         stop = (
-            s.stop if not isinstance(s.stop, float) else self._handle_distance(s.stop)
+            self._handle_distance(s.stop)
+            if not isinstance(s.stop, float)
+            else s.stop
         )
         step = (
-            s.step if not isinstance(s.step, float) else self._handle_distance(s.step)
+            self._handle_distance(s.step)
+            if not isinstance(s.step, float)
+            else s.step
         )
         return slice(start, stop, step)
 
