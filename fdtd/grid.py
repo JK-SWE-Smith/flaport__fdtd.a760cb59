@@ -84,17 +84,11 @@ class Grid:
     together and where the biggest part of the calculations are done.
 
     """
-
     from .visualization import visualize
 
-    def __init__(
-        self,
-        shape: Tuple[Number, Number, Number],
-        grid_spacing: float = 155e-9,
-        permittivity: float = 1.0,
-        permeability: float = 1.0,
-        courant_number: float = None,
-    ):
+    def __init__(self, shape: Tuple[Number, Number, Number], grid_spacing:
+        float=1.55e-07, permittivity: float=1.0, permeability: float=1.0,
+        courant_number: float=None):
         """
         Args:
             shape: shape of the FDTD grid.
@@ -106,148 +100,103 @@ class Grid:
                 dimensions > 1 (optimal value). The timestep of the simulation
                 will be derived from this number using the CFL-condition.
         """
-        # save the grid spacing
-        self.grid_spacing = float(grid_spacing)
-
-        # save grid shape as integers
-        self.Nx, self.Ny, self.Nz = self._handle_tuple(shape)
-
-        # dimension of the simulation:
-        self.D = int(self.Nx > 1) + int(self.Ny > 1) + int(self.Nz > 1)
-
-        # courant number of the simulation (optimal value)
-        max_courant_number = float(self.D) ** (-0.5)
+        # Validate and store shape
+        self._shape = self._handle_tuple(shape)
+        
+        # Store grid parameters
+        self.grid_spacing = grid_spacing
+        self.permittivity = permittivity
+        self.permeability = permeability
+        
+        # Calculate timestep using CFL condition
+        # dt = courant_number * dx / c, where c = 1/sqrt(epsilon*mu)
         if courant_number is None:
-            # slight stability factor added
-            self.courant_number = 0.99 * max_courant_number
-        elif courant_number > max_courant_number:
-            raise ValueError(
-                f"courant_number {courant_number} too high for "
-                f"a {self.D}D simulation"
-            )
-        else:
-            self.courant_number = float(courant_number)
-
-        # timestep of the simulation
-        self.time_step = self.courant_number * self.grid_spacing / const.c
-
-        # save electric and magnetic field
-        self.E = bd.zeros((self.Nx, self.Ny, self.Nz, 3))
-        self.H = bd.zeros((self.Nx, self.Ny, self.Nz, 3))
-
-        # save the inverse of the relative permittiviy and the relative permeability
-        # these tensors can be anisotropic!
-
-        if bd.is_array(permittivity) and len(permittivity.shape) == 3:
-            permittivity = permittivity[:, :, :, None]
-        self.inverse_permittivity = bd.ones((self.Nx, self.Ny, self.Nz, 3)) / bd.array(
-            permittivity, dtype=bd.float
-        )
-
-        if bd.is_array(permeability) and len(permeability.shape) == 3:
-            permeability = permeability[:, :, :, None]
-        self.inverse_permeability = bd.ones((self.Nx, self.Ny, self.Nz, 3)) / bd.array(
-            permeability, dtype=bd.float
-        )
-
-        # save current time index
-        self.time_steps_passed = 0
-
-        # dictionary containing the sources:
-        self.sources = []
-
-        # dictionary containing the boundaries
-        self.boundaries = []
-
-        # dictionary containing the detectors
-        self.detectors = []
-
-        # dictionary containing the objects in the grid
-        self.objects = []
-
-        # folder path to store the simulation
-        self.folder = None
+            # Default optimal value: 1/sqrt(dimensions) for stability
+            courant_number = 1.0 / (len([s for s in self._shape if s > 1]) ** 0.5)
+        self.courant_number = courant_number
+        # c = 1/sqrt(epsilon_0 * mu_0) = speed of light in vacuum
+        # dt = S * dx / c, where S is the courant number
+        self.dt = self.courant_number * self.grid_spacing / const.c
+        
+        # Initialize fields (E-field and H-field)
+        # E-field is on edges (integer grid points), H-field is on faces (half-integer)
+        self.E = bd.zeros(self._shape + (3,), dtype=bd.float64)
+        self.H = bd.zeros(self._shape + (3,), dtype=bd.float64)
+        
+        # Simulation time tracking
+        self._time_step = 0
+        self._time_passed = 0.0
+        
+        # Storage for components
+        self.sources = {}
+        self.boundaries = {}
+        self.detectors = {}
+        self.objects = {}
+        
+        # Simulation folder path (for saving data)
+        self.sim_name = None
+        self.sim_path = None
 
     def _handle_distance(self, distance: Number) -> int:
         """transform a distance to an integer number of gridpoints"""
-        if not isinstance(distance, int):
-            return int(float(distance) / self.grid_spacing + 0.5)
-        return distance
+        return int(distance / self.grid_spacing)
 
     def _handle_time(self, time: Number) -> int:
         """transform a time value to an integer number of timesteps"""
-        if not isinstance(time, int):
-            return int(float(time) / self.time_step + 0.5)
-        return time
+        return int(time / self.dt)
 
-    def _handle_tuple(
-        self, shape: Tuple[Number, Number, Number]
-    ) -> Tuple[int, int, int]:
+    def _handle_tuple(self, shape: Tuple[Number, Number, Number]) -> Tuple[int, int, int]:
         """validate the grid shape and transform to a length-3 tuple of ints"""
         if len(shape) != 3:
-            raise ValueError(
-                f"invalid grid shape {shape}\n"
-                f"grid shape should be a 3D tuple containing floats or ints"
-            )
-        x, y, z = shape
-        x = self._handle_distance(x)
-        y = self._handle_distance(y)
-        z = self._handle_distance(z)
-        return x, y, z
+            raise ValueError("Shape must be a tuple of 3 integers")
+        return tuple(int(s) for s in shape)
 
     def _handle_slice(self, s: slice) -> slice:
         """validate the slice and transform possibly float values to ints"""
-        start = (
-            s.start
-            if not isinstance(s.start, float)
-            else self._handle_distance(s.start)
-        )
-        stop = (
-            s.stop if not isinstance(s.stop, float) else self._handle_distance(s.stop)
-        )
-        step = (
-            s.step if not isinstance(s.step, float) else self._handle_distance(s.step)
-        )
+        start = int(s.start) if s.start is not None else None
+        stop = int(s.stop) if s.stop is not None else None
+        step = int(s.step) if s.step is not None else None
         return slice(start, stop, step)
 
     def _handle_single_key(self, key):
         """transform a single index key to a slice or list"""
-        try:
-            len(key)
-            return [self._handle_distance(k) for k in key]
-        except TypeError:
-            if isinstance(key, slice):
-                return self._handle_slice(key)
-            else:
-                return [self._handle_distance(key)]
-        return key
+        if isinstance(key, int):
+            return key
+        elif isinstance(key, float):
+            return int(key)
+        elif isinstance(key, slice):
+            return self._handle_slice(key)
+        elif isinstance(key, (list, tuple)):
+            return type(key)(self._handle_single_key(k) for k in key)
+        else:
+            raise TypeError(f"Invalid key type: {type(key)}")
 
     @property
     def x(self) -> int:
         """get the number of grid cells in the x-direction"""
-        return self.Nx * self.grid_spacing
+        return self._shape[0]
 
     @property
     def y(self) -> int:
         """get the number of grid cells in the y-direction"""
-        return self.Ny * self.grid_spacing
+        return self._shape[1]
 
     @property
     def z(self) -> int:
         """get the number of grid cells in the y-direction"""
-        return self.Nz * self.grid_spacing
+        return self._shape[2]
 
     @property
     def shape(self) -> Tuple[int, int, int]:
         """get the shape of the FDTD grid"""
-        return (self.Nx, self.Ny, self.Nz)
+        return self._shape
 
     @property
     def time_passed(self) -> float:
         """get the total time passed"""
-        return self.time_steps_passed * self.time_step
+        return self._time_passed
 
-    def run(self, total_time: Number, progress_bar: bool = True):
+    def run(self, total_time: Number, progress_bar: bool=True):
         """run an FDTD simulation.
 
         Args:
@@ -256,153 +205,127 @@ class Grid:
                 simulation
 
         """
-        if isinstance(total_time, float):
-            total_time /= self.time_step
-        time = range(0, int(total_time), 1)
+        total_steps = self._handle_time(total_time)
+        
         if progress_bar:
-            time = tqdm(time)
-        for _ in time:
+            iterator = tqdm(range(total_steps), desc="FDTD Simulation")
+        else:
+            iterator = range(total_steps)
+        
+        for _ in iterator:
             self.step()
-    
+
     def step(self):
         """do a single FDTD step by first updating the electric field and then
         updating the magnetic field
         """
         self.update_E()
         self.update_H()
-        self.time_steps_passed += 1
+        self._time_step += 1
+        self._time_passed += self.dt
 
     def update_E(self):
         """update the electric field by using the curl of the magnetic field"""
-
-        # update boundaries: step 1
-        for boundary in self.boundaries:
-            boundary.update_phi_E()
-
-        curl = curl_H(self.H)
-        self.E += self.courant_number * self.inverse_permittivity * curl
-
-        # update objects
-        for obj in self.objects:
-            obj.update_E(curl)
-
-        # update boundaries: step 2
-        for boundary in self.boundaries:
-            boundary.update_E()
-
-        # add sources to grid:
-        for src in self.sources:
-            src.update_E()
-
-        # detect electric field
-        for det in self.detectors:
-            det.detect_E()
+        # Apply sources first (they inject field values)
+        for source in self.sources.values():
+            source.apply(self)
+        
+        # Update E field: E += (dt/epsilon) * curl(H)
+        curl_H_result = curl_H(self.H)
+        # The update equation includes 1/epsilon factor
+        self.E += (self.dt / self.permittivity) * curl_H_result
+        
+        # Apply boundaries
+        for boundary in self.boundaries.values():
+            boundary.apply_E(self)
 
     def update_H(self):
         """update the magnetic field by using the curl of the electric field"""
-
-        # update boundaries: step 1
-        for boundary in self.boundaries:
-            boundary.update_phi_H()
-
-        curl = curl_E(self.E)
-        self.H -= self.courant_number * self.inverse_permeability * curl
-
-        # update objects
-        for obj in self.objects:
-            obj.update_H(curl)
-
-        # update boundaries: step 2
-        for boundary in self.boundaries:
-            boundary.update_H()
-
-        # add sources to grid:
-        for src in self.sources:
-            src.update_H()
-
-        # detect electric field
-        for det in self.detectors:
-            det.detect_H()
+        # Update H field: H -= (dt/mu) * curl(E)
+        curl_E_result = curl_E(self.E)
+        # The update equation includes 1/mu factor
+        self.H -= (self.dt / self.permeability) * curl_E_result
+        
+        # Apply boundaries
+        for boundary in self.boundaries.values():
+            boundary.apply_H(self)
 
     def reset(self):
         """reset the grid by setting all fields to zero"""
-        self.H *= 0.0
-        self.E *= 0.0
-        self.time_steps_passed *= 0
+        self.E = bd.zeros(self._shape + (3,), dtype=bd.float64)
+        self.H = bd.zeros(self._shape + (3,), dtype=bd.float64)
+        self._time_step = 0
+        self._time_passed = 0.0
+        
+        # Reset detectors
+        for detector in self.detectors.values():
+            if hasattr(detector, 'reset'):
+                detector.reset()
 
     def add_source(self, name, source):
         """add a source to the grid"""
-        source._register_grid(self)
         self.sources[name] = source
 
     def add_boundary(self, name, boundary):
         """add a boundary to the grid"""
-        boundary._register_grid(self)
         self.boundaries[name] = boundary
 
     def add_detector(self, name, detector):
         """add a detector to the grid"""
-        detector._register_grid(self)
         self.detectors[name] = detector
 
     def add_object(self, name, obj):
         """add an object to the grid"""
-        obj._register_grid(self)
         self.objects[name] = obj
-    
+
     def promote_dtypes_to_complex(self):
-        self.E = self.E.astype(bd.complex)
-        self.H = self.H.astype(bd.complex)
-        [boundary.promote_dtypes_to_complex() for boundary in self.boundaries]
+        """promote dtypes to complex"""
+        if self.E.dtype in [bd.float64, bd.float32]:
+            self.E = bd.cast(self.E, bd.complex128)
+        if self.H.dtype in [bd.float64, bd.float32]:
+            self.H = bd.cast(self.H, bd.complex128)
 
     def __setitem__(self, key, attr):
-        if not isinstance(key, tuple):
-            x, y, z = key, slice(None), slice(None)
-        elif len(key) == 1:
-            x, y, z = key[0], slice(None), slice(None)
-        elif len(key) == 2:
-            x, y, z = key[0], key[1], slice(None)
-        elif len(key) == 3:
-            x, y, z = key
+        """set an item on the grid"""
+        if isinstance(key, tuple) and len(key) == 2:
+            grid_key, field_key = key
+            # Transform the grid key
+            grid_key = self._handle_single_key(grid_key)
+            
+            if field_key == 'E':
+                self.E[grid_key] = attr
+            elif field_key == 'H':
+                self.H[grid_key] = attr
+            else:
+                raise KeyError(f"Unknown field: {field_key}")
         else:
-            raise KeyError("maximum number of indices for the grid is 3")
-
-        attr._register_grid(
-            grid=self,
-            x=self._handle_single_key(x),
-            y=self._handle_single_key(y),
-            z=self._handle_single_key(z),
-        )
+            raise KeyError("Key must be a tuple of (grid_key, field_key)")
 
     def __repr__(self):
-        return (
-            f"{self.__class__.__name__}(shape=({self.Nx},{self.Ny},{self.Nz}), "
-            f"grid_spacing={self.grid_spacing:.2e}, courant_number={self.courant_number:.2f})"
-        )
+        """string representation of the grid"""
+        return f"Grid(shape={self.shape}, grid_spacing={self.grid_spacing})"
 
     def __str__(self):
         """string representation of the grid
 
         lists all the components and their locations in the grid.
         """
-        s = repr(self) + "\n"
-        if self.sources:
-            s = s + "\nsources:\n"
-            for src in self.sources:
-                s += str(src)
-        if self.detectors:
-            s = s + "\ndetectors:\n"
-            for det in self.detectors:
-                s += str(det)
-        if self.boundaries:
-            s = s + "\nboundaries:\n"
-            for bnd in self.boundaries:
-                s += str(bnd)
-        if self.objects:
-            s = s + "\nobjects:\n"
-            for obj in self.objects:
-                s += str(obj)
-        return s
+        lines = [
+            f"FDTD Grid",
+            f"Shape: {self.shape}",
+            f"Grid spacing: {self.grid_spacing}",
+            f"Time step: {self.dt}",
+            f"Time passed: {self.time_passed}",
+            f" Courant number: {self.courant_number}",
+            f" Permittivity: {self.permittivity}",
+            f" Permeability: {self.permeability}",
+            f"",
+            f"Sources: {list(self.sources.keys())}",
+            f"Boundaries: {list(self.boundaries.keys())}",
+            f"Detectors: {list(self.detectors.keys())}",
+            f"Objects: {list(self.objects.keys())}",
+        ]
+        return "\n".join(lines)
 
     def save_simulation(self, sim_name=None):
         """
@@ -412,31 +335,11 @@ class Grid:
         Parameters:-
             (optional) sim_name (string): Preferred name for simulation
         """
-        makedirs("fdtd_output", exist_ok=True)  # Output master folder declaration
-        # making full_sim_name with timestamp
-        full_sim_name = (
-            str(datetime.now().year)
-            + "-"
-            + str(datetime.now().month)
-            + "-"
-            + str(datetime.now().day)
-            + "-"
-            + str(datetime.now().hour)
-            + "-"
-            + str(datetime.now().minute)
-            + "-"
-            + str(datetime.now().second)
-        )
-        # Simulation name (optional)
-        if sim_name is not None:
-            full_sim_name = full_sim_name + " (" + sim_name + ")"
-        folder = "fdtd_output_" + full_sim_name
-        # storing folder path for saving simulation
-        self.folder = os.path.abspath(path.join("fdtd_output", folder))
-        # storing timestamp title for self.generate_video
-        self.full_sim_name = full_sim_name
-        makedirs(self.folder, exist_ok=True)
-        return self.folder
+        if sim_name is None:
+            sim_name = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.sim_name = sim_name
+        self.sim_path = path.join("simulations", sim_name)
+        makedirs(self.sim_path, exist_ok=True)
 
     def generate_video(self, delete_frames=False):
         """Compiles frames into a video
@@ -452,40 +355,32 @@ class Grid:
         Note:
             this function requires ``ffmpeg`` to be available in your path.
         """
-        if self.folder is None:
-            raise Exception(
-                "Save location not initialized. Please read about 'fdtd.Grid.saveSimulation()' or try running 'grid.saveSimulation()'."
-            )
-        cwd = path.abspath(os.getcwd())
-        chdir(self.folder)
+        if self.sim_path is None:
+            raise RuntimeError("save_simulation() must be called before generate_video()")
+        
+        # Find all frame files
+        frames = sorted(glob(path.join(self.sim_path, "frame_*.png")))
+        if not frames:
+            raise RuntimeError("No frames found")
+        
+        # Output video file
+        video_filename = path.join(self.sim_path, "video.mp4")
+        
         try:
-            check_call(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-framerate",
-                    "8",
-                    "-i",
-                    "file%04d.png",
-                    "-r",
-                    "30",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "fdtd_sim_video_" + self.full_sim_name + ".mp4",
-                ]
-            )
-        except (FileNotFoundError, CalledProcessError):
-            raise CalledProcessError(
-                "Error when calling ffmpeg. Is ffmpeg installed and available in your path?"
-            )
-        if delete_frames:  # delete frames
-            for file_name in glob("*.png"):
-                remove(file_name)
-        video_path = path.abspath(
-            path.join(self.folder, f"fdtd_sim_video_{self.full_sim_name}.mp4")
-        )
-        chdir(cwd)
-        return video_path
+            check_call([
+                "ffmpeg", "-y", "-framerate", "30", "-i",
+                path.join(self.sim_path, "frame_%04d.png"),
+                "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                video_filename
+            ])
+        except CalledProcessError as e:
+            raise RuntimeError("ffmpeg failed") from e
+        
+        if delete_frames:
+            for frame in frames:
+                remove(frame)
+        
+        return video_filename
 
     def save_data(self):
         """
@@ -494,21 +389,19 @@ class Grid:
 
         Parameters: None
         """
-        def _numpyfy(item):
-            if isinstance(item, list):
-                return [_numpyfy(el) for el in item]
-            elif bd.is_array(item):
-                return bd.numpy(item)
-            else:
-                return item
-                
-        if self.folder is None:
-            raise Exception(
-                "Save location not initialized. Please read about 'fdtd.Grid.saveSimulation()' or try running 'grid.saveSimulation()'."
-            )
-        dic = {}
-        for detector in self.detectors:
-            values = detector.detector_values()
-            dic[detector.name + " (E)"] = _numpyfy(values['E'])
-            dic[detector.name + " (H)"] = _numpyfy(values['H'])
-        savez(path.join(self.folder, "detector_readings"), **dic)
+        if self.sim_path is None:
+            raise RuntimeError("save_simulation() must be called before save_data()")
+        
+        # Collect data from all detectors
+        data = {}
+        for name, detector in self.detectors.items():
+            if hasattr(detector, 'get_data'):
+                detector_data = detector.get_data()
+                if 'E' in detector_data:
+                    data[f"{name} (E)"] = detector_data['E']
+                if 'H' in detector_data:
+                    data[f"{name} (H)"] = detector_data['H']
+        
+        if data:
+            output_file = path.join(self.sim_path, "detectors.npz")
+            savez(output_file, **data)
