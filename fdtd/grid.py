@@ -51,7 +51,7 @@ def curl_E(E: Tensorlike) -> Tensorlike:
     return curl
 
 
-def curl_H(H: Tensorlike) -> Tensorlike:
+def curl_H(H: Tensorlike) ->Tensorlike:
     """Transforms an H-type field into an E-type field by performing a curl
     operation
 
@@ -62,16 +62,16 @@ def curl_H(H: Tensorlike) -> Tensorlike:
         The curl of H (E-type field located on the edges of the grid [integer grid points])
 
     """
-    curl = bd.zeros(H.shape,dtype=H.dtype)
+    curl = bd.zeros(H.shape, dtype=H.dtype)
 
-    curl[:, 1:, :, 0] += H[:, 1:, :, 2] - H[:, :-1, :, 2]
-    curl[:, :, 1:, 0] -= H[:, :, 1:, 1] - H[:, :, :-1, 1]
+    curl[:, :-1, :, 0] += H[:, 1:, :, 2] - H[:, :-1, :, 2]
+    curl[:, :, :-1, 0] -= H[:, :, 1:, 1] - H[:, :, :-1, 1]
 
-    curl[:, :, 1:, 1] += H[:, :, 1:, 0] - H[:, :, :-1, 0]
-    curl[1:, :, :, 1] -= H[1:, :, :, 2] - H[:-1, :, :, 2]
+    curl[:, :, :-1, 1] += H[:, :, 1:, 0] - H[:, :, :-1, 0]
+    curl[:-1, :, :, 1] -= H[1:, :, :, 2] - H[:-1, :, :, 2]
 
-    curl[1:, :, :, 2] += H[1:, :, :, 1] - H[:-1, :, :, 1]
-    curl[:, 1:, :, 2] -= H[:, 1:, :, 0] - H[:, :-1, :, 0]
+    curl[:-1, :, :, 2] += H[1:, :, :, 1] - H[:-1, :, :, 1]
+    curl[:, :-1, :, 2] -= H[:, 1:, :, 0] - H[:, :-1, :, 0]
 
     return curl
 
