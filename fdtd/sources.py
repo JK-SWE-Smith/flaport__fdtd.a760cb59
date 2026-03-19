@@ -401,7 +401,6 @@ class PlaneSource:
             x, y, z: the x, y and z coordinates of the source as slices
 
         """
-        # ensure all slices
         if not isinstance(x, slice):
             if isinstance(x, list):
                 (x,) = x
@@ -421,7 +420,6 @@ class PlaneSource:
                 self.grid._handle_distance(z), self.grid._handle_distance(z) + 1, None
             )
 
-        # if we get here, we can assume slices:
         x0 = self.grid._handle_distance(x.start if x.start is not None else 0)
         y0 = self.grid._handle_distance(y.start if y.start is not None else 0)
         z0 = self.grid._handle_distance(z.start if z.start is not None else 0)
@@ -429,21 +427,20 @@ class PlaneSource:
         y1 = self.grid._handle_distance(y.stop if y.stop is not None else self.grid.Ny)
         z1 = self.grid._handle_distance(z.stop if z.stop is not None else self.grid.Nz)
 
-        # make sure all slices have a start, stop and no step:
         x = (
-            slice(x0, x1)
+            slice(x1, x0)
             if x0 < x1
-            else (slice(x1, x0) if x0 > x1 else slice(x0, x0 + 1))
+            else (slice(x0, x1) if x0 > x1 else slice(x0, x0 + 1))
         )
         y = (
-            slice(y0, y1)
+            slice(y1, y0)
             if y0 < y1
-            else (slice(y1, y0) if y0 > y1 else slice(y0, y0 + 1))
+            else (slice(y0, y1) if y0 > y1 else slice(y0, y0 + 1))
         )
         z = (
-            slice(z0, z1)
+            slice(z1, z0)
             if z0 < z1
-            else (slice(z1, z0) if z0 > z1 else slice(z0, z0 + 1))
+            else (slice(z0, z1) if z0 > z1 else slice(z0, z0 + 1))
         )
 
         if [x.stop - x.start, y.stop - y.start, z.stop - z.start].count(0) > 0:
