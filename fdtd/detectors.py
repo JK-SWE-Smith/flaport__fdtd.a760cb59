@@ -223,9 +223,6 @@ class BlockDetector:
             y = slice(y[0], y[-1], None)
         if isinstance(z, list):
             z = slice(z[0], z[-1], None)
-
-        # if we get here, we can assume slices:
-        x0 = x.start if x.start is not None else 0
         y0 = y.start if y.start is not None else 0
         z0 = z.start if z.start is not None else 0
         x1 = x.stop if x.stop is not None else self.grid.Nx
@@ -465,10 +462,7 @@ class CurrentDetector:
 
     def detect_H(self):
 
-        # should detector outputs be bd.array() by default?
-        # for that matter, should they always be converted to numpy?
-
-        I = []
+        self.I.append(I)
         for i, row in enumerate(self.x):
             I.append([])
             for j, col in enumerate(self.y):
@@ -477,7 +471,10 @@ class CurrentDetector:
                     I[i][j].append([])
                     I[i][j][k] = self.single_point_current(row, col, pillar)
 
-        self.I.append(I)
+        # should detector outputs be bd.array() by default?
+        # for that matter, should they always be converted to numpy?
+
+        I = []
 
     # can these functions be templated somehow?
     def __repr__(self):
