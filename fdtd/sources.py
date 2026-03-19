@@ -359,7 +359,6 @@ class PlaneSource:
             Hence the source spans the diagonal of the cube
             defined by the slices in the grid.
         """
-        self.grid = grid
         self.grid.sources.append(self)
         if self.name is not None:
             if not hasattr(grid, self.name):
@@ -376,16 +375,13 @@ class PlaneSource:
 
         x = bd.arange(self.x.start, self.x.stop, 1) - (self.x.start + self.x.stop) // 2
         y = bd.arange(self.y.start, self.y.stop, 1) - (self.y.start + self.y.stop) // 2
-        z = bd.arange(self.z.start, self.z.stop, 1) - (self.z.start + self.z.stop) // 2
         xvec, yvec, zvec = bd.broadcast_arrays(
             x[:, None, None], y[None, :, None], z[None, None, :]
         )
         _xvec = bd.array(xvec, float)
         _yvec = bd.array(yvec, float)
-        _zvec = bd.array(zvec, float)
 
         profile = bd.ones(_xvec.shape)
-        self.profile = self.amplitude * profile
 
     def _handle_slices(
         self, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
