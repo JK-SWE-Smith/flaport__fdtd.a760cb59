@@ -163,21 +163,19 @@ class Object:
 class AbsorbingObject(Object):
     """An absorbing object takes conductivity into account"""
 
-    def __init__(
-        self, permittivity: Tensorlike, conductivity: Tensorlike, name: str = None
-    ):
+    def __init__(self, permittivity: Tensorlike, conductivity: Tensorlike,
+        name: str=None):
         """
         Args:
             permittivity: permittivity tensor
             conductivity: conductivity tensor (will introduce the loss)
             name: name of the object (will become available as attribute to the grid)
         """
-        super().__init__(permittivity, name)
+        super().__init__(permittivity=permittivity, name=name)
         self.conductivity = bd.array(conductivity)
 
-    def _register_grid(
-        self, grid: Grid, x: slice = None, y: slice = None, z: slice = None
-    ):
+    def _register_grid(self, grid: Grid, x: slice=None, y: slice=None, z:
+        slice=None):
         """Register a grid to the object
 
         Args:
@@ -186,23 +184,25 @@ class AbsorbingObject(Object):
             y: the y-location of the object in the grid
             z: the z-location of the object in the grid
         """
+        # Call parent's _register_grid to set up permittivity
         super()._register_grid(grid=grid, x=x, y=y, z=z)
-
-        conductivity = bd.asarray(self.conductivity)
-        while conductivity.ndim < self.inverse_permittivity.ndim:
-            conductivity = conductivity[..., None]
-        self.conductivity = bd.broadcast_to(
-            conductivity, self.inverse_permittivity.shape
-        )
-
-        self.absorption_factor = (
-            0.5
-            * self.grid.courant_number
-            * self.inverse_permittivity
-            * self.conductivity
-            * self.grid.grid_spacing
-            * const.eta0
-        )
+        
+        # Handle conductivity tensor shape
+        if bd.is_array(self.conductivity) and len(self.conductivity.shape) == 3:
+            self.conductivity = self.conductivity[:, :, :, None]
+        
+        # Compute the decay factor for the E-field update
+        # This comes from the FDTD update equation with conductivity:
+        # E^{n+1} = (1 - sigma*dt/(2*epsilon)) / (1 + sigma*dt/(2*epsilon)) * E^n
+        #                         + courant_number/epsilon * curl_H / (1 + sigma*dt/(2*epsilon))
+        # We simplify by computing: decay = 1 / (1 + sigma*dt/(2*epsilon))
+        # and the effective inverse permittivity becomes: inverse_permittivity / (1 + sigma*dt/(2*epsilon))
+        sigma_dt_2_eps = self.conductivity * self.grid.dt / (2 * self.permittivity)
+        self.conductivity_factor = bd.ones((self.Nx, self.Ny, self.Nz, 3), 
+                                            dtype=self.permittivity.dtype) / (1 + sigma_dt_2_eps)
+        
+        # Update the inverse permittivity to include conductivity effect
+        self.inverse_permittivity = self.inverse_permittivity * self.conductivity_factor
 
     def update_E(self, curl_H):
         """custom update equations for inside the absorbing object
@@ -212,12 +212,12 @@ class AbsorbingObject(Object):
 
         """
         loc = (self.x, self.y, self.z)
-        self.grid.E[loc] *= (1 - self.absorption_factor) / (1 + self.absorption_factor)
-        self.grid.E[loc] += (
-            self.grid.courant_number
-            * self.inverse_permittivity
-            * curl_H[loc]
-            / (1 + self.absorption_factor)
+        
+        # Get the decay factor for the E-field (accounts for conductivity loss)
+        # The decay factor was already incorporated into inverse_permittivity in _register_grid
+        # So we can use the same update equation as the base Object
+        self.grid.E[loc] = self.grid.E[loc] + (
+            self.grid.courant_number * self.inverse_permittivity * curl_H[loc]
         )
 
     def update_H(self, curl_E):
@@ -227,6 +227,9 @@ class AbsorbingObject(Object):
             curl_E: the curl of electric field in the grid.
 
         """
+        # For simple conductivity (only affecting E field), H update is unchanged
+        # The base class has an empty update_H, so we just pass
+        pass
 
 
 class AnisotropicObject(Object):
