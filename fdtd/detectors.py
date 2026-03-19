@@ -402,66 +402,74 @@ class CurrentDetector:
         """ detect the electric field at a certain location in the grid """
 
     def single_point_current(self, px, py, pz):
-        """
+            """
 
-        Only Z-polarized for now. Can probably do a cross product to get arbitrary polarizations
+            Only Z-polarized for now. Can probably do a cross product to get arbitrary polarizations
 
-        ^
-        |
-        |
-        X---->
+            ^
+            |
+            |
+            X---->
 
-        TODO: FIXME: IMPORTANT:
-        material magnetic permeability? find test cases!
-
-
-
-        Implements the first correction from [Fang 1994] (two
-        cells are spatially averaged to account for Yee cell half-step inaccuracies),
-        but not the second one (minor loss of accuracy).
-
-        Jiayuan Fang, Danwei Xue.
-        Precautions in the calculation of impedance in FDTD computations.
-        Proceedings of IEEE Antennas and Propagation Society International Symposium
-        and URSI National Radio Science Meeting, vol. 3, 1994, p. 1814–7 vol.3.
-        https://doi.org/10.1109/APS.1994.408185.
+            TODO: FIXME: IMPORTANT:
+            material magnetic permeability? find test cases!
 
 
-        Luebbers RJ, Langdon HS.
-        A simple feed model that reduces time steps needed for
-        FDTD antenna and microstrip calculations.
-        IEEE Trans Antennas Propagat 1996;44:1000–5.
-        https://doi.org/10.1109/8.504308.
 
-        """
+            Implements the first correction from [Fang 1994] (two
+            cells are spatially averaged to account for Yee cell half-step inaccuracies),
+            but not the second one (minor loss of accuracy).
 
-        # [Luebbers 1996 1992]
-        # /sqrt(mu_0)s removed!
+            Jiayuan Fang, Danwei Xue.
+            Precautions in the calculation of impedance in FDTD computations.
+            Proceedings of IEEE Antennas and Propagation Society International Symposium
+            and URSI National Radio Science Meeting, vol. 3, 1994, p. 1814–7 vol.3.
+            https://doi.org/10.1109/APS.1994.408185.
 
-        # option for unit factor here? Units will get very complicated otherwise
 
-        current_vector_1 = (
-            (self.grid.H[px, py - 1, pz, X]) - (self.grid.H[px, py, pz, X])
-        ) * self.grid.grid_spacing
-        current_vector_2 = (
-            (self.grid.H[px, py, pz, Y]) - (self.grid.H[px - 1, py, pz, Y])
-        ) * self.grid.grid_spacing
+            Luebbers RJ, Langdon HS.
+            A simple feed model that reduces time steps needed for
+            FDTD antenna and microstrip calculations.
+            IEEE Trans Antennas Propagat 1996;44:1000–5.
+            https://doi.org/10.1109/8.504308.
 
-        current_1 = current_vector_1 + current_vector_2
-        # current_1 = float(current.cpu())
+            """
+            # Get the spatial step
+            d = self.grid.d
 
-        current_vector_1 = (
-            (self.grid.H[px, py - 1, pz - 1, X]) - (self.grid.H[px, py, pz - 1, X])
-        ) * self.grid.grid_spacing
-        current_vector_2 += (
-            (self.grid.H[px, py, pz - 1, Y]) - (self.grid.H[px - 1, py, pz - 1, Y])
-        ) * self.grid.grid_spacing
-        # current_2 = float(current_2.cpu())
-        current_2 = current_vector_1 + current_vector_2
+            # Get H-field components
+            # Hx is at (px+0.5, py+0.5, pz) - we access as H[0, :, :, :]
+            # Hy is at (px+0.5, py, pz+0.5) - we access as H[1, :, :, :]
+            Hx = self.grid.H[0]
+            Hy = self.grid.H[1]
 
-        I = (current_1 + current_2) / 2.0
+            # Calculate spatial derivatives using Fang 1994 correction (spatial averaging)
+            # For z-polarized current: J_z = (dH_y/dx - dH_x/dy)
+            # Using spatial averaging of two cells for better accuracy
 
-        return I
+            # dH_y/dx approximation (using Hy)
+            # Average of (Hy(x+1,y) - Hy(x,y)) and (Hy(x+1,y+1) - Hy(x,y+1))
+            try:
+                dHydx_1 = (Hy[px + 1, py, pz] - Hy[px, py, pz]) / d
+                dHydx_2 = (Hy[px + 1, py + 1, pz] - Hy[px, py + 1, pz]) / d
+                dHydx = (dHydx_1 + dHydx_2) / 2
+            except IndexError:
+                dHydx = 0
+
+            # dH_x/dy approximation (using Hx)
+            # Average of (Hx(x,y+1) - Hx(x,y)) and (Hx(x+1,y+1) - Hx(x+1,y))
+            try:
+                dHxdy_1 = (Hx[px, py + 1, pz] - Hx[px, py, pz]) / d
+                dHxdy_2 = (Hx[px + 1, py + 1, pz] - Hx[px + 1, py, pz]) / d
+                dHxdy = (dHxdy_1 + dHxdy_2) / 2
+            except IndexError:
+                dHxdy = 0
+
+            # Current is the curl of H: J = ∇ × H
+            # For z-polarization: J_z = dH_y/dx - dH_x/dy
+            current = dHydx - dHxdy
+
+            return current
 
     def detect_H(self):
 
