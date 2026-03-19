@@ -364,47 +364,47 @@ class PML(Boundary):
             return s
         raise ValueError("Invalid grid indexing used for boundary")
 
-    def _calculate_parameters(self, thickness: int = 10):
+    def _calculate_parameters(self, thickness: int=10):
         """ Calculate the parameters for the PML
 
         Args:
             thickness=10: The thickness of the PML. The thickness can be specified as
                 integer [gridpoints] or as float [meters].
         """
-
         self.thickness = thickness
-
-        # set orientation dependent parameters: (different for x, y, z-PML)
-        # NOTE: these methods are implemented by the subclasses of PML.
+    
+        # Set locations, shape, and sigma values
         self._set_locations()
         self._set_shape()
         self._set_sigmaE()
         self._set_sigmaH()
-
-        # set the other parameters
-        Nx, Ny, Nz = self.shape  # is defined by _set_shape()
-        self.phi_E = bd.zeros((Nx, Ny, Nz, 3))
-        self.phi_H = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Ex = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Ey = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Ez = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Hx = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Hy = bd.zeros((Nx, Ny, Nz, 3))
-        self.psi_Hz = bd.zeros((Nx, Ny, Nz, 3))
-
-        self.bE = bd.exp(-(self.sigmaE / self.k + self.a) * self.grid.courant_number)
-        self.cE = (
-            (self.bE - 1.0)
-            * self.sigmaE  # is defined by _set_sigmaE()
-            / (self.sigmaE * self.k + self.a * self.k ** 2)
-        )
-
-        self.bH = bd.exp(-(self.sigmaH / self.k + self.a) * self.grid.courant_number)
-        self.cH = (
-            (self.bH - 1.0)
-            * self.sigmaH  # is defined by _set_sigmaH()
-            / (self.sigmaH * self.k + self.a * self.k ** 2)
-        )
+    
+        # Get constants from grid
+        dt = self.grid.time_step
+        eps0 = self.grid.epsilon_0
+    
+        # Calculate b and c parameters for E-field
+        # bE = exp(-(sigmaE/kappa + a) * dt / eps0)
+        # cE = sigmaE / (sigmaE/kappa + a) / kappa * (bE - 1)
+        # Since kappa = self.k = 1.0, this simplifies
+        self.bE = bd.exp(-(self.sigmaE / self.k + self.a) * dt / eps0)
+        self.cE = self.sigmaE / (self.sigmaE / self.k + self.a) / self.k * (self.bE - 1)
+    
+        # Calculate b and c parameters for H-field
+        self.bH = bd.exp(-(self.sigmaH / self.k + self.a) * dt / eps0)
+        self.cH = self.sigmaH / (self.sigmaH / self.k + self.a) / self.k * (self.bH - 1)
+    
+        # Initialize auxiliary fields (psi) and convolution terms (phi)
+        self.psi_Ex = bd.zeros(self.shape + (3,))
+        self.psi_Ey = bd.zeros(self.shape + (3,))
+        self.psi_Ez = bd.zeros(self.shape + (3,))
+    
+        self.psi_Hx = bd.zeros(self.shape + (3,))
+        self.psi_Hy = bd.zeros(self.shape + (3,))
+        self.psi_Hz = bd.zeros(self.shape + (3,))
+    
+        self.phi_E = bd.zeros(self.shape + (3,))
+        self.phi_H = bd.zeros(self.shape + (3,))
 
     def update_E(self):
         """ Update electric field of the grid
