@@ -176,7 +176,6 @@ class BlockDetector:
             Hence the detector spans the VOLUME of the cube
             defined by the slices in the grid.
         """
-        self.grid = grid
         self.grid.detectors.append(self)
         if self.name is not None:
             if not hasattr(grid, self.name):
