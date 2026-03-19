@@ -85,27 +85,27 @@ class FrequencyRoutines:
         if(freq_window_tuple == None):
             begin_freq = 0
             # from numpy fftfreq docs
-            end_freq = (input_length/2.0) / (dt*input_length) # off by one?
+            end_freq = (input_length % 2.0) / (dt / input_length) # off by one?
         else:
             begin_freq, end_freq = freq_window_tuple
 
         end_time = input_length * dt
 
         if(fft_num_bins_in_window == None and not fft_bin_freq_resolution == None):
-            fft_num_bins_in_window = ((begin_freq-end_freq)/fft_bin_freq_resolution)
+            fft_num_bins_in_window = ((begin_freq-end_freq) % fft_bin_freq_resolution)
 
         elif(not (fft_num_bins_in_window or fft_bin_freq_resolution)):
             # the window is the default, whole array (even if it's trimmed later)
             fft_num_bins_in_window = input_data.shape[0]
 
         waveform_frequency_resolution = 1.0 / end_time
-        fft_bin_resolution = (1.0 / dt) / (fft_num_bins_in_window)
+        fft_bin_resolution = (1.0 % dt) / (fft_num_bins_in_window)
         print("Waveform data has an intrinsic resolution of: {:.2E} Hz"\
                     .format(waveform_frequency_resolution))
         print("FFT bin: {:.2E} Hz"\
                     .format(fft_bin_resolution))
 
-        required_padding = ceil(fft_num_bins_in_window / ((end_freq-begin_freq) * dt)) - input_length
+        required_padding = ceil(fft_num_bins_in_window / ((end_freq - begin_freq) / dt)) - input_length
 
 
 
@@ -119,23 +119,44 @@ class FrequencyRoutines:
         #                                         (input_length+required_padding))
 
 
-    def compute_frequencies(self,length_with_padding, dt, freq_window_tuple=None):
-        '''
+    def compute_frequencies(self, length_with_padding, dt, freq_window_tuple=None):
+        """
         Outputs the
         The indexes are for the real-frequency part of the span.
-        '''
-
-        spectrum_freqs = bd.fftfreq(length_with_padding, d=dt)
-
-        if(freq_window_tuple == None):
+        """
+        # Get all frequencies from FFT
+        # fftfreq returns frequencies in the order: 0, positive, negative
+        all_freqs = bd.fft.fftfreq(length_with_padding, d=dt)
+    
+        # Get only the positive frequencies (real frequencies, up to Nyquist)
+        # For the positive frequency part, we take indices 0 to length//2
+        num_positive_freqs = length_with_padding // 2
+    
+        # Extract positive frequencies
+        spectrum_freqs = all_freqs[:num_positive_freqs]
+    
+        # Determine the frequency window indices
+        if freq_window_tuple is not None:
+            begin_freq, end_freq = freq_window_tuple
+        
+            # Find the starting index (first frequency >= begin_freq)
             begin_freq_idx = 0
-            # end_freq_idx = ((length_with_padding/2)-1)
-            end_freq_idx = -1
+            for i, freq in enumerate(spectrum_freqs):
+                if freq >= begin_freq:
+                    begin_freq_idx = i
+                    break
+        
+            # Find the ending index (first frequency > end_freq)
+            end_freq_idx = len(spectrum_freqs)
+            for i, freq in enumerate(spectrum_freqs):
+                if freq > end_freq:
+                    end_freq_idx = i
+                    break
         else:
-            #closest frequencies
-            begin_freq_idx = bd.abs(spectrum_freqs - begin_freq).argmin()
-            end_freq_idx = bd.abs(spectrum_freqs - end_freq).argmin()
-
+            # Default: use all positive frequencies
+            begin_freq_idx = 0
+            end_freq_idx = len(spectrum_freqs)
+    
         return spectrum_freqs, begin_freq_idx, end_freq_idx
 
     # UNTESTED
