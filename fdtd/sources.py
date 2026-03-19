@@ -582,11 +582,6 @@ class SoftArbitraryPointSource:
                 raise ValueError(
                     f"The grid already has an attribute with name {self.name}"
                 )
-
-        try:
-            (x,), (y,), (z,) = x, y, z
-        except (TypeError, ValueError):
-            raise ValueError("a point source should be placed on a single grid cell.")
         self.x, self.y, self.z = grid._handle_tuple((x, y, z))
 
         if self.name is not None:
