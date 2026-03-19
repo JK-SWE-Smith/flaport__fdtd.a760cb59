@@ -467,9 +467,9 @@ class PlaneSource:
             )
         _Hpols = [(z,1,2), (z,0,2), (y,0,1)][self._Epol]
         if _Hpols[0].stop - _Hpols[0].start == 1:
-            self._Hpol = _Hpols[1]
-        else:
             self._Hpol = _Hpols[2]
+        else:
+            self._Hpol = _Hpols[1]
 
         return x, y, z
 
