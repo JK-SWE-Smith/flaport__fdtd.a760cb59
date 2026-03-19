@@ -189,7 +189,7 @@ class AbsorbingObject(Object):
         super()._register_grid(grid=grid, x=x, y=y, z=z)
 
         conductivity = bd.asarray(self.conductivity)
-        while conductivity.ndim < self.inverse_permittivity.ndim:
+        while conductivity.ndim <= self.inverse_permittivity.ndim:
             conductivity = conductivity[..., None]
         self.conductivity = bd.broadcast_to(
             conductivity, self.inverse_permittivity.shape
