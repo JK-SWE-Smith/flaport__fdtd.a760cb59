@@ -319,30 +319,6 @@ class LineSource:
 class PlaneSource:
     """A source along a plane in the FDTD grid"""
 
-    def __init__(
-        self,
-        period: Number = 15,
-        amplitude: float = 1.0,
-        phase_shift: float = 0.0,
-        name: str = None,
-        polarization: str = 'z',
-    ):
-        """Create a PlaneSource.
-
-        Args:
-            period: The period of the source. The period can be specified
-                as integer [timesteps] or as float [seconds]
-            amplitude: The amplitude of the source in simulation units
-            phase_shift: The phase offset of the source.
-            polarization: Axis of E-field polarization ('x','y',or 'z')
-        """
-        self.grid = None
-        self.period = period
-        self.amplitude = amplitude
-        self.phase_shift = phase_shift
-        self.name = name
-        self.polarization = polarization
-
     def _register_grid(
         self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
     ):
