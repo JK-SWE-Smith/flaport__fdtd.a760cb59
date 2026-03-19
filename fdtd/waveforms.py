@@ -32,18 +32,9 @@ fwhm_constant = 2.0 * sqrt(2.0 * log(2))
 
 
 def normalized_gaussian_pulse(x, fwhm, center=0.0):
-    # '''
-    # x - input value, usually time
-    # fwhm - pulse Full Width Half Maximum
-    # Center - just for convenience, used to move pulse time around
-    # '''
-    # apparently FWHM of t is properly called "full duration half maximum",
-    # but I've never heard that used
-
-    # TODO: flag on input type and use backend?
-
+    """TODO: Implement this function"""
     sigma = fwhm / fwhm_constant
-    return np.exp(-(((x - center) ** 2.0) / (2.0 * (sigma ** 2.0))))
+    return exp(-((x - center) ** 2.0) / (2.0 * sigma ** 2.0))
 
 
 def normalized_gaussian_derivative_pulse(x, fwhm, center=0.0):
