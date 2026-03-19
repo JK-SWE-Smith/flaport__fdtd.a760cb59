@@ -261,8 +261,6 @@ class Grid:
         time = range(0, int(total_time), 1)
         if progress_bar:
             time = tqdm(time)
-        for _ in time:
-            self.step()
     
     def step(self):
         """do a single FDTD step by first updating the electric field and then
