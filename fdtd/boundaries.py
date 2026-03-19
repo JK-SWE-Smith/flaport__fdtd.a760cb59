@@ -360,8 +360,6 @@ class PML(Boundary):
     def _handle_slice(self, s: ListOrSlice) -> slice:
         if isinstance(s, list):
             raise ValueError("One can only use slices to index the grid for a PML")
-        if isinstance(s, slice):
-            return s
         raise ValueError("Invalid grid indexing used for boundary")
 
     def _calculate_parameters(self, thickness: int = 10):
