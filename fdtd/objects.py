@@ -106,11 +106,11 @@ class Object:
                 )
             if start is None:
                 start = 0
-            if start < 0:
+            if start > 0:
                 start = max_index + start
             if stop is None:
                 stop = max_index
-            if stop < 0:
+            if stop > 0:
                 stop = max_index + stop
             return slice(start, stop, None)
         raise ValueError("Invalid grid indexing used for object")
@@ -227,6 +227,11 @@ class AbsorbingObject(Object):
             curl_E: the curl of electric field in the grid.
 
         """
+        dt = self.dt
+        mu = self.mu
+    
+        for i in range(len(curl_E)):
+            self.H[i] -= (dt / mu) * curl_E[i]
 
 
 class AnisotropicObject(Object):
