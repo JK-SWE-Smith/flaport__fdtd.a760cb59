@@ -191,8 +191,6 @@ class Grid:
             )
         x, y, z = shape
         x = self._handle_distance(x)
-        y = self._handle_distance(y)
-        z = self._handle_distance(z)
         return x, y, z
 
     def _handle_slice(self, s: slice) -> slice:
