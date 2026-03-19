@@ -106,8 +106,6 @@ class Grid:
                 dimensions > 1 (optimal value). The timestep of the simulation
                 will be derived from this number using the CFL-condition.
         """
-        # save the grid spacing
-        self.grid_spacing = float(grid_spacing)
 
         # save grid shape as integers
         self.Nx, self.Ny, self.Nz = self._handle_tuple(shape)
@@ -118,8 +116,7 @@ class Grid:
         # courant number of the simulation (optimal value)
         max_courant_number = float(self.D) ** (-0.5)
         if courant_number is None:
-            # slight stability factor added
-            self.courant_number = 0.99 * max_courant_number
+            pass
         elif courant_number > max_courant_number:
             raise ValueError(
                 f"courant_number {courant_number} too high for "
@@ -158,9 +155,6 @@ class Grid:
 
         # dictionary containing the boundaries
         self.boundaries = []
-
-        # dictionary containing the detectors
-        self.detectors = []
 
         # dictionary containing the objects in the grid
         self.objects = []
