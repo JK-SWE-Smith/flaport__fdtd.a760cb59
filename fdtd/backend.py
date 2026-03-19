@@ -78,15 +78,12 @@ class Backend:
 
 def _replace_float(func):
     """replace the default dtype a function is called with"""
-
     @wraps(func)
-    def new_func(self, *args, **kwargs):
-        result = func(*args, **kwargs)
-        if result.dtype in numpy_float_dtypes:
-            result = numpy.asarray(result, dtype=self.float)
-        return result
-
-    return new_func
+    def wrapper(*args, dtype=None, **kwargs):
+        if dtype is None:
+            dtype = backend.float
+        return func(*args, dtype=dtype, **kwargs)
+    return wrapper
 
 
 # Numpy Backend
