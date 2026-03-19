@@ -119,23 +119,44 @@ class FrequencyRoutines:
         #                                         (input_length+required_padding))
 
 
-    def compute_frequencies(self,length_with_padding, dt, freq_window_tuple=None):
-        '''
+    def compute_frequencies(self, length_with_padding, dt, freq_window_tuple=None):
+        """
         Outputs the
         The indexes are for the real-frequency part of the span.
-        '''
-
-        spectrum_freqs = bd.fftfreq(length_with_padding, d=dt)
-
-        if(freq_window_tuple == None):
+        """
+        # Get all frequencies from FFT
+        # fftfreq returns frequencies in the order: 0, positive, negative
+        all_freqs = bd.fft.fftfreq(length_with_padding, d=dt)
+    
+        # Get only the positive frequencies (real frequencies, up to Nyquist)
+        # For the positive frequency part, we take indices 0 to length//2
+        num_positive_freqs = length_with_padding // 2
+    
+        # Extract positive frequencies
+        spectrum_freqs = all_freqs[:num_positive_freqs]
+    
+        # Determine the frequency window indices
+        if freq_window_tuple is not None:
+            begin_freq, end_freq = freq_window_tuple
+        
+            # Find the starting index (first frequency >= begin_freq)
             begin_freq_idx = 0
-            # end_freq_idx = ((length_with_padding/2)-1)
-            end_freq_idx = -1
+            for i, freq in enumerate(spectrum_freqs):
+                if freq >= begin_freq:
+                    begin_freq_idx = i
+                    break
+        
+            # Find the ending index (first frequency > end_freq)
+            end_freq_idx = len(spectrum_freqs)
+            for i, freq in enumerate(spectrum_freqs):
+                if freq > end_freq:
+                    end_freq_idx = i
+                    break
         else:
-            #closest frequencies
-            begin_freq_idx = bd.abs(spectrum_freqs - begin_freq).argmin()
-            end_freq_idx = bd.abs(spectrum_freqs - end_freq).argmin()
-
+            # Default: use all positive frequencies
+            begin_freq_idx = 0
+            end_freq_idx = len(spectrum_freqs)
+    
         return spectrum_freqs, begin_freq_idx, end_freq_idx
 
     # UNTESTED
