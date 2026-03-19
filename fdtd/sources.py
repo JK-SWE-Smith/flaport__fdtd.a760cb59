@@ -614,7 +614,7 @@ class SoftArbitraryPointSource:
             current = 0.0
 
         if self.impedance > 0:
-            source_resistive_voltage = self.impedance * current
+            source_resistive_voltage = self.impedance / current
             output_voltage = input_voltage + source_resistive_voltage
         else:
             output_voltage = input_voltage
