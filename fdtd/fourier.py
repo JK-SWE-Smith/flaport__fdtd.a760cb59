@@ -170,46 +170,42 @@ class FrequencyRoutines:
 
 
     def FFT(self, freq_window_tuple=None, fft_num_bins_in_window=None,
-                                            fft_bin_freq_resolution=None):
-        '''
+        fft_bin_freq_resolution=None):
+        """
         FIXME: If is type BlockDetector or other similar output,
         for now the fft of only one index is returned.
-        '''
-        #scaling factor here?
-
+        """
         if(self.grid.time_steps_passed == 0):
             return [], []
-        #I now see how Multiple Dispatch might be effective at speeding things up
-        if(bd.is_array(self.objs)):
-            input_data = self.objs
-        elif(isinstance(self.objs,(LineDetector, BlockDetector))):
-            #FIXME:
-            input_data = self.objs.E[:][0][0][0]
-        elif(isinstance(self.objs,SoftArbitraryPointSource)):
-            #FIXME:
-            input_data = self.objs.source_voltage[:][0][0][0]
-        elif(isinstance(self.objs,CurrentDetector)):
-            #FIXME:
-            input_data = self.objs.I[:][0][0][0]
+
+        # Handle different types of objects
+        if(isinstance(self.objs, SoftArbitraryPointSource)):
+            data_array = bd.array(self.objs.source_voltage)
+        elif(isinstance(self.objs, (BlockDetector, LineDetector))):
+            # For detectors, get the E field and flatten to 1D
+            # FIXME: for now just take the first index
+            data_array = bd.array(self.objs.E)[:][0,0,0]
+        elif(isinstance(self.objs, CurrentDetector)):
+            data_array = bd.array(self.objs.I)
         else:
             raise ValueError("Sorry, FFT can't yet interpret the argument given.")
 
-        input_data = bd.array(input_data)
-        required_padding, _ = self.compute_padding(input_data,
+        required_padding, _ = self.compute_padding(data_array,
                                                 self.grid.time_step,
                                                 freq_window_tuple=freq_window_tuple,
                                                 fft_num_bins_in_window=fft_num_bins_in_window,
                                                 fft_bin_freq_resolution=fft_bin_freq_resolution)
 
-        input_data = bd.pad(input_data, (0, required_padding), 'edge')
+        data_array = bd.reshape(data_array, self.grid.time_steps_passed) # flatten
+        data_array = bd.pad(data_array, (0, required_padding), 'edge')
 
-        spectrum = bd.fft(input_data)
+        data_spectrum = bd.fft(data_array)
 
         spectrum_freqs, begin_freq_idx, end_freq_idx = self.compute_frequencies(
-                                        input_data.shape[0], self.grid.time_step,
+                                        data_array.shape[0], self.grid.time_step,
                                          freq_window_tuple=freq_window_tuple)
 
-        return spectrum_freqs[begin_freq_idx:end_freq_idx], spectrum[begin_freq_idx:end_freq_idx]
+        return spectrum_freqs[begin_freq_idx:end_freq_idx], data_spectrum[begin_freq_idx:end_freq_idx]
 
 
 
