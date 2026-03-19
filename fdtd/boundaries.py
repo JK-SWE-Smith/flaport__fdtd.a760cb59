@@ -620,7 +620,7 @@ class _PMLZhigh(PML):
         self.sigmaE[:, :, :, 2] = sigma[None, None, :]
 
     def _set_sigmaH(self):
-        sigma = self._sigma(bd.arange(1.0, self.thickness, 1.0))
+        sigma = self._sigma(bd.arange(1.0, self.thickness + 1.0, 1.0))
         self.sigmaH = bd.zeros((self.grid.Nx, self.grid.Ny, self.thickness, 3))
         self.sigmaH[:, :, :-1, 2] = sigma[None, None, :]
 
