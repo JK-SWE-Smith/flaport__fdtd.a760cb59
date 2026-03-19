@@ -28,9 +28,8 @@ class Boundary:
         self.grid = None  # will be registered later
         self.name = name
 
-    def _register_grid(
-        self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z: ListOrSlice
-    ):
+    def _register_grid(self, grid: Grid, x: ListOrSlice, y: ListOrSlice, z:
+        ListOrSlice):
         """ Register a grid to the boundary
 
         Args:
@@ -45,19 +44,9 @@ class Boundary:
             grid[0,:,:] = Boundary(name="boundary_name")
         """
         self.grid = grid
-        self.grid.boundaries.append(self)
-        self.x = self._handle_slice(x)
-        self.y = self._handle_slice(y)
-        self.z = self._handle_slice(z)
-
-        #Put into unique_name_check function?
-        if self.name is not None:
-            if not hasattr(grid, self.name):
-                setattr(grid, self.name, self)
-            else:
-                raise ValueError(
-                    f"The grid already has an attribute with name {self.name}"
-                )
+        self.x = x
+        self.y = y
+        self.z = z
 
     def _handle_slice(self, s: ListOrSlice) -> IntOrSlice:
         if isinstance(s, list):
