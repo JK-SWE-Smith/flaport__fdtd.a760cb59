@@ -559,44 +559,6 @@ class SoftArbitraryPointSource:
         # "field" rather than "voltage" might be more meaningful
         # FIXME: these voltage time histories have a different dimensionality
 
-    def _register_grid(self, grid: Grid, x: Number, y: Number, z: Number):
-        """Register a grid for the source.
-
-        Args:
-            grid: the grid to place the source into.
-            x: The x-location of the source in the grid
-            y: The y-location of the source in the grid
-            z: The z-location of the source in the grid
-
-        Note:
-            As its name suggests, this source is a POINT source.
-            Hence it should be placed at a single coordinate tuple
-            int the grid.
-        """
-        self.grid = grid
-        self.grid.sources.append(self)
-        if self.name is not None:
-            if not hasattr(grid, self.name):
-                setattr(grid, self.name, self)
-            else:
-                raise ValueError(
-                    f"The grid already has an attribute with name {self.name}"
-                )
-
-        try:
-            (x,), (y,), (z,) = x, y, z
-        except (TypeError, ValueError):
-            raise ValueError("a point source should be placed on a single grid cell.")
-        self.x, self.y, self.z = grid._handle_tuple((x, y, z))
-
-        if self.name is not None:
-            detector_name = self.name + "_I"
-        else:
-            detector_name = None
-
-        self.current_detector = CurrentDetector(name=detector_name)
-        grid[x, y, z] = self.current_detector
-
     def update_E(self):
 
         # It is important that this step happen between the E-field update and the
@@ -627,9 +589,6 @@ class SoftArbitraryPointSource:
 
         self.input_voltage.append([[[input_voltage]]])
         self.source_voltage.append([[[output_voltage]]])
-
-    def update_H(self):
-        pass
 
     def __repr__(self):
         return f"{self.__class__.__name__}()"
