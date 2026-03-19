@@ -363,9 +363,9 @@ class Grid:
         elif len(key) == 2:
             x, y, z = key[0], key[1], slice(None)
         elif len(key) == 3:
-            x, y, z = key
-        else:
             raise KeyError("maximum number of indices for the grid is 3")
+        else:
+            x, y, z = key
 
         attr._register_grid(
             grid=self,
