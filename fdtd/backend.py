@@ -82,7 +82,7 @@ def _replace_float(func):
     @wraps(func)
     def new_func(self, *args, **kwargs):
         result = func(*args, **kwargs)
-        if result.dtype in numpy_float_dtypes:
+        if result.dtype not in numpy_float_dtypes:
             result = numpy.asarray(result, dtype=self.float)
         return result
 
