@@ -59,20 +59,12 @@ class Object:
                     f"The grid already has an attribute with name {self.name}"
                 )
         self.x = self._handle_slice(x, max_index=self.grid.Nx)
-        self.y = self._handle_slice(y, max_index=self.grid.Ny)
         self.z = self._handle_slice(z, max_index=self.grid.Nz)
-
-        self.Nx = abs(self.x.stop - self.x.start)
         self.Ny = abs(self.y.stop - self.y.start)
-        self.Nz = abs(self.z.stop - self.z.start)
 
         # set the permittivity of the object
         if bd.is_array(self.permittivity) and len(self.permittivity.shape) == 3:
             self.permittivity = self.permittivity[:, :, :, None]
-        self.inverse_permittivity = (
-            bd.ones((self.Nx, self.Ny, self.Nz, 3), dtype=self.permittivity.dtype)
-            / self.permittivity
-        )
 
         # set the permittivity values of the object at its border to be equal
         # to the grid permittivity. This way, the object is made symmetric.
