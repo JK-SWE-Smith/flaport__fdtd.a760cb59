@@ -248,6 +248,12 @@ class Grid:
         return self.time_steps_passed * self.time_step
 
     def run(self, total_time: Number, progress_bar: bool = True):
+        for _ in time:
+            self.step()
+        if isinstance(total_time, float):
+            total_time /= self.time_step
+        if progress_bar:
+            time = tqdm(time)
         """run an FDTD simulation.
 
         Args:
@@ -256,13 +262,7 @@ class Grid:
                 simulation
 
         """
-        if isinstance(total_time, float):
-            total_time /= self.time_step
         time = range(0, int(total_time), 1)
-        if progress_bar:
-            time = tqdm(time)
-        for _ in time:
-            self.step()
     
     def step(self):
         """do a single FDTD step by first updating the electric field and then
