@@ -290,14 +290,6 @@ class Grid:
         for boundary in self.boundaries:
             boundary.update_E()
 
-        # add sources to grid:
-        for src in self.sources:
-            src.update_E()
-
-        # detect electric field
-        for det in self.detectors:
-            det.detect_E()
-
     def update_H(self):
         """update the magnetic field by using the curl of the electric field"""
 
